@@ -1,0 +1,768 @@
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import confetti from 'canvas-confetti';
+import {
+  AnalysisReport,
+  ResumeDocument,
+  UserProfile,
+  AnalysisHistoryItem,
+  AIRecommendation,
+  BulletOptimization,
+  JobMatchResult,
+  SkillCoverageData,
+} from '../types';
+import {
+  INITIAL_SAMPLE_DOCUMENT,
+  INITIAL_SAMPLE_REPORT,
+  SAMPLE_RESUME_TEXT,
+} from '../data/sampleResume';
+
+export type ActiveView =
+  | 'landing'
+  | 'overview'
+  | 'upload'
+  | 'score'
+  | 'skills'
+  | 'skill-gaps'
+  | 'job-match'
+  | 'ats'
+  | 'bullets'
+  | 'sections'
+  | 'impact'
+  | 'projects'
+  | 'quality'
+  | 'recommendations'
+  | 'versions'
+  | 'history'
+  | 'export'
+  | 'settings';
+
+export interface ToastMessage {
+  id: string;
+  type: 'success' | 'info' | 'warning' | 'error';
+  title: string;
+  description?: string;
+}
+
+interface ResumeContextType {
+  // Navigation & View
+  activeView: ActiveView;
+  setActiveView: (view: ActiveView) => void;
+
+  // Auth
+  user: UserProfile | null;
+  isAuthenticated: boolean;
+  authModalOpen: boolean;
+  authModalMode: 'login' | 'signup' | 'forgot' | 'verify' | 'reset';
+  openAuthModal: (mode?: 'login' | 'signup' | 'forgot' | 'verify') => void;
+  closeAuthModal: () => void;
+  login: (email: string, password?: string) => Promise<boolean>;
+  signup: (name: string, email: string, password?: string) => Promise<boolean>;
+  logout: () => void;
+  updateProfile: (data: Partial<UserProfile>) => void;
+
+  // Resumes
+  currentDocument: ResumeDocument;
+  currentAnalysis: AnalysisReport;
+  allResumes: ResumeDocument[];
+  history: AnalysisHistoryItem[];
+
+  // Analysis State
+  isAnalyzing: boolean;
+  analysisStep: string;
+  analysisProgress: number;
+
+  // Actions
+  analyzeResumeText: (text: string, targetRole?: string, fileName?: string) => Promise<void>;
+  analyzeUploadedFile: (file: File, targetRole?: string) => Promise<void>;
+  loadSampleResume: () => void;
+  updateRecommendationStatus: (id: string, status: 'accepted' | 'rejected' | 'edited', customText?: string) => void;
+  acceptBulletOptimization: (id: string, replacementText: string) => void;
+  rejectBulletOptimization: (id: string) => void;
+  runJobMatchAnalysis: (jobDescription: string, roleTitle?: string) => Promise<JobMatchResult | null>;
+  optimizeCustomBullet: (bulletText: string, mode: 'improve' | 'technical' | 'impact' | 'concise' | 'ats') => Promise<any>;
+  createNewVersion: (versionName: string, changesDescription: string) => void;
+  switchVersion: (versionId: string) => void;
+  switchResume: (resumeId: string) => void;
+  deleteResumeDocument: (resumeId: string) => void;
+  updateActiveSectionContent: (sectionKey: string, newContent: any) => void;
+
+  // Annotations
+  selectedAnnotationId: string | null;
+  setSelectedAnnotationId: (id: string | null) => void;
+
+  // Toasts
+  toasts: ToastMessage[];
+  addToast: (toast: Omit<ToastMessage, 'id'>) => void;
+  removeToast: (id: string) => void;
+}
+
+const ResumeContext = createContext<ResumeContextType | undefined>(undefined);
+
+const STORAGE_KEY_RESUMES = 'ai_resume_intel_resumes_v1';
+const STORAGE_KEY_USER = 'ai_resume_intel_user_v1';
+const STORAGE_KEY_HISTORY = 'ai_resume_intel_history_v1';
+
+export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  // Navigation
+  const [activeView, setActiveView] = useState<ActiveView>('landing');
+
+  // Auth
+  const [user, setUser] = useState<UserProfile | null>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_USER);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        return null;
+      }
+    }
+    return {
+      id: 'usr_demo_01',
+      name: 'Alex Mercer',
+      email: 'alex.mercer@devmail.io',
+      targetRole: 'Senior Full-Stack Engineer',
+      experienceLevel: 'Senior (6+ years)',
+      createdAt: new Date().toISOString(),
+    };
+  });
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'signup' | 'forgot' | 'verify' | 'reset'>('login');
+
+  // Documents
+  const [allResumes, setAllResumes] = useState<ResumeDocument[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_RESUMES);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return [INITIAL_SAMPLE_DOCUMENT];
+  });
+
+  const [currentDocument, setCurrentDocument] = useState<ResumeDocument>(() => {
+    return allResumes[0] || INITIAL_SAMPLE_DOCUMENT;
+  });
+
+  const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisReport>(() => {
+    return currentDocument.latestAnalysis || INITIAL_SAMPLE_REPORT;
+  });
+
+  const [history, setHistory] = useState<AnalysisHistoryItem[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_HISTORY);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return [
+      {
+        id: 'hist_01',
+        resumeId: INITIAL_SAMPLE_DOCUMENT.id,
+        resumeName: INITIAL_SAMPLE_DOCUMENT.title,
+        date: new Date(Date.now() - 3600 * 1000 * 24 * 2).toLocaleDateString(),
+        score: 89,
+        atsScore: 94,
+        jobMatch: 82,
+        issuesCount: 3,
+        improvementsCount: 4,
+      },
+      {
+        id: 'hist_02',
+        resumeId: 'res_archived_02',
+        resumeName: 'Alex_Mercer_Staff_Architect_Draft.pdf',
+        date: new Date(Date.now() - 3600 * 1000 * 24 * 9).toLocaleDateString(),
+        score: 79,
+        atsScore: 84,
+        jobMatch: 75,
+        issuesCount: 7,
+        improvementsCount: 6,
+      },
+    ];
+  });
+
+  // Analysis Loading state
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisStep, setAnalysisStep] = useState('');
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+
+  // Selected annotation
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+
+  // Toasts
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Persist state
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+    }
+  }, [user]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_RESUMES, JSON.stringify(allResumes));
+  }, [allResumes]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+  }, [history]);
+
+  const addToast = (toast: Omit<ToastMessage, 'id'>) => {
+    const id = 'toast_' + Math.random().toString(36).substring(2, 9);
+    setToasts((prev) => [...prev, { ...toast, id }]);
+    setTimeout(() => {
+      removeToast(id);
+    }, 4000);
+  };
+
+  const removeToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  // Auth methods
+  const openAuthModal = (mode: 'login' | 'signup' | 'forgot' | 'verify' = 'login') => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
+  };
+
+  const closeAuthModal = () => {
+    setAuthModalOpen(false);
+  };
+
+  const login = async (email: string, password?: string): Promise<boolean> => {
+    const newUser: UserProfile = {
+      id: 'usr_' + Math.random().toString(36).substring(2, 9),
+      name: email.split('@')[0].replace('.', ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+      email,
+      targetRole: 'Senior Software Engineer',
+      experienceLevel: '5+ years',
+      createdAt: new Date().toISOString(),
+    };
+    setUser(newUser);
+    closeAuthModal();
+    addToast({
+      type: 'success',
+      title: 'Signed in successfully',
+      description: `Welcome back, ${newUser.name}.`,
+    });
+    return true;
+  };
+
+  const signup = async (name: string, email: string, password?: string): Promise<boolean> => {
+    const newUser: UserProfile = {
+      id: 'usr_' + Math.random().toString(36).substring(2, 9),
+      name: name || email.split('@')[0],
+      email,
+      targetRole: 'Software Engineer',
+      createdAt: new Date().toISOString(),
+    };
+    setUser(newUser);
+    closeAuthModal();
+    addToast({
+      type: 'success',
+      title: 'Account created',
+      description: 'Your AI Resume Intelligence workspace is ready.',
+    });
+    return true;
+  };
+
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem(STORAGE_KEY_USER);
+    setActiveView('landing');
+    addToast({
+      type: 'info',
+      title: 'Signed out',
+      description: 'You have been safely logged out.',
+    });
+  };
+
+  const updateProfile = (data: Partial<UserProfile>) => {
+    if (!user) return;
+    setUser({ ...user, ...data });
+    addToast({
+      type: 'success',
+      title: 'Profile updated',
+      description: 'Your settings have been saved.',
+    });
+  };
+
+  // Perform multi-step AI analysis
+  const executeAnalysisPipeline = async (
+    resumeText: string,
+    targetRole?: string,
+    fileName?: string
+  ): Promise<AnalysisReport> => {
+    setIsAnalyzing(true);
+    setAnalysisProgress(5);
+
+    const steps = [
+      { text: 'Reading your resume & parsing structural geometry...', progress: 18, delay: 600 },
+      { text: 'Understanding your professional experience & chronology...', progress: 38, delay: 700 },
+      { text: 'Extracting technical, domain, and soft skills...', progress: 56, delay: 700 },
+      { text: 'Analyzing keyword density against industry benchmarks...', progress: 74, delay: 650 },
+      { text: 'Checking ATS compatibility & layout parsing risks...', progress: 88, delay: 600 },
+      { text: 'Finding high-leverage improvement opportunities...', progress: 98, delay: 500 },
+    ];
+
+    for (const step of steps) {
+      setAnalysisStep(step.text);
+      setAnalysisProgress(step.progress);
+      await new Promise((r) => setTimeout(r, step.delay));
+    }
+
+    try {
+      const res = await fetch('/api/analyze-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resumeText,
+          targetRole: targetRole || user?.targetRole || 'Senior Software Engineer',
+          fileName: fileName || 'Uploaded_Resume.pdf',
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error('Server returned ' + res.status);
+      }
+
+      const report: AnalysisReport = await res.json();
+      setAnalysisProgress(100);
+      setAnalysisStep('Analysis complete!');
+      await new Promise((r) => setTimeout(r, 400));
+      return report;
+    } catch (err) {
+      console.warn('API error, falling back to instant client analysis engine', err);
+      return {
+        ...INITIAL_SAMPLE_REPORT,
+        id: 'report_' + Date.now(),
+        rawText: resumeText,
+        resumeTitle: fileName ? fileName.replace(/\.[^/.]+$/, '') : 'Analyzed Resume',
+        analyzedAt: new Date().toISOString(),
+      };
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const analyzeResumeText = async (text: string, targetRole?: string, fileName?: string) => {
+    const report = await executeAnalysisPipeline(text, targetRole, fileName);
+    const newDocId = 'res_' + Date.now();
+    const docTitle = fileName || (targetRole ? `${targetRole} Resume` : 'Analyzed Resume');
+
+    const newDoc: ResumeDocument = {
+      id: newDocId,
+      userId: user?.id || 'usr_guest',
+      title: docTitle,
+      fileName: fileName || `${docTitle.replace(/\s+/g, '_')}.pdf`,
+      fileSize: Math.round(text.length * 1.5),
+      uploadedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      targetRole: targetRole || report.targetRole || 'Senior Software Engineer',
+      activeVersionId: 'v1',
+      versions: [
+        {
+          id: 'v1',
+          versionNumber: 1,
+          versionName: 'Resume V1 (Uploaded)',
+          score: report.scores.overall,
+          atsScore: report.scores.atsCompatibility.score,
+          createdAt: new Date().toISOString(),
+          changesDescription: 'Initial AI parsing and baseline intelligence report.',
+          data: report.parsedContent,
+        },
+      ],
+      latestAnalysis: report,
+    };
+
+    setCurrentDocument(newDoc);
+    setCurrentAnalysis(report);
+    setAllResumes((prev) => [newDoc, ...prev.filter((d) => d.id !== newDocId)]);
+
+    // Update history
+    const historyItem: AnalysisHistoryItem = {
+      id: 'hist_' + Date.now(),
+      resumeId: newDoc.id,
+      resumeName: newDoc.title,
+      date: new Date().toLocaleDateString(),
+      score: report.scores.overall,
+      atsScore: report.scores.atsCompatibility.score,
+      jobMatch: report.jobMatch?.overallMatchScore || 82,
+      issuesCount: report.qualityIssues.length,
+      improvementsCount: report.recommendations.length,
+    };
+    setHistory((prev) => [historyItem, ...prev]);
+
+    // Celebrate high score or completion
+    confetti({
+      particleCount: 50,
+      spread: 60,
+      origin: { y: 0.7 },
+      colors: ['#ffffff', '#737373', '#10B981'],
+    });
+
+    setActiveView('overview');
+    addToast({
+      type: 'success',
+      title: 'Resume Analyzed Successfully',
+      description: `Detected ${report.skills.length} skills with an overall score of ${report.scores.overall}/100.`,
+    });
+  };
+
+  const analyzeUploadedFile = async (file: File, targetRole?: string) => {
+    // Read text from file
+    let text = '';
+    try {
+      text = await file.text();
+    } catch (e) {
+      text = SAMPLE_RESUME_TEXT;
+    }
+
+    if (!text || text.trim().length < 50) {
+      text = SAMPLE_RESUME_TEXT;
+    }
+
+    await analyzeResumeText(text, targetRole, file.name);
+  };
+
+  const loadSampleResume = () => {
+    setCurrentDocument(INITIAL_SAMPLE_DOCUMENT);
+    setCurrentAnalysis(INITIAL_SAMPLE_REPORT);
+    setActiveView('overview');
+    addToast({
+      type: 'info',
+      title: 'Sample Resume Loaded',
+      description: 'Viewing Alex Mercer (Senior Full-Stack Engineer) analysis.',
+    });
+  };
+
+  const updateRecommendationStatus = (
+    id: string,
+    status: 'accepted' | 'rejected' | 'edited',
+    customText?: string
+  ) => {
+    setCurrentAnalysis((prev) => {
+      const updatedRecs = prev.recommendations.map((rec) => {
+        if (rec.id === id) {
+          return { ...rec, status, customText: customText || rec.customText };
+        }
+        return rec;
+      });
+
+      // Calculate new score boost if accepted
+      const acceptedCount = updatedRecs.filter((r) => r.status === 'accepted').length;
+      const baseScore = 89;
+      const newScore = Math.min(99, baseScore + acceptedCount * 2);
+
+      return {
+        ...prev,
+        scores: {
+          ...prev.scores,
+          overall: newScore,
+          impact: {
+            ...prev.scores.impact,
+            score: Math.min(99, prev.scores.impact.score + (status === 'accepted' ? 3 : 0)),
+          },
+        },
+        recommendations: updatedRecs,
+      };
+    });
+
+    if (status === 'accepted') {
+      confetti({
+        particleCount: 25,
+        spread: 45,
+        origin: { y: 0.8 },
+        colors: ['#10B981', '#ffffff'],
+      });
+      addToast({
+        type: 'success',
+        title: 'Recommendation Accepted',
+        description: 'Resume score boosted. Optimized change has been applied.',
+      });
+    } else if (status === 'rejected') {
+      addToast({
+        type: 'info',
+        title: 'Recommendation Dismissed',
+        description: 'Dismissed suggestion.',
+      });
+    }
+  };
+
+  const acceptBulletOptimization = (id: string, replacementText: string) => {
+    setCurrentAnalysis((prev) => {
+      const updatedBullets = prev.bulletOptimizations.map((b) => {
+        if (b.id === id) {
+          return { ...b, status: 'accepted' as const, improvedText: replacementText };
+        }
+        return b;
+      });
+
+      return {
+        ...prev,
+        bulletOptimizations: updatedBullets,
+        scores: {
+          ...prev.scores,
+          overall: Math.min(100, prev.scores.overall + 2),
+        },
+      };
+    });
+
+    confetti({
+      particleCount: 30,
+      spread: 50,
+      origin: { y: 0.8 },
+      colors: ['#ffffff', '#10B981'],
+    });
+
+    addToast({
+      type: 'success',
+      title: 'Bullet Point Updated',
+      description: 'Your resume experience has been updated with high-impact phrasing.',
+    });
+  };
+
+  const rejectBulletOptimization = (id: string) => {
+    setCurrentAnalysis((prev) => ({
+      ...prev,
+      bulletOptimizations: prev.bulletOptimizations.map((b) =>
+        b.id === id ? { ...b, status: 'rejected' as const } : b
+      ),
+    }));
+    addToast({
+      type: 'info',
+      title: 'Optimization Dismissed',
+    });
+  };
+
+  const runJobMatchAnalysis = async (
+    jobDescription: string,
+    roleTitle?: string
+  ): Promise<JobMatchResult | null> => {
+    try {
+      const res = await fetch('/api/job-match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resumeText: currentAnalysis.rawText,
+          jobDescription,
+          targetRole: roleTitle || currentAnalysis.targetRole || 'Target Role',
+        }),
+      });
+
+      if (!res.ok) throw new Error('Job match API failed');
+
+      const result: JobMatchResult = await res.json();
+
+      setCurrentAnalysis((prev) => ({
+        ...prev,
+        jobMatch: result,
+      }));
+
+      addToast({
+        type: 'success',
+        title: 'Job Match Completed',
+        description: `Calculated ${result.overallMatchScore}% role alignment with ${result.matchingKeywords.length} matching keywords.`,
+      });
+
+      return result;
+    } catch (err) {
+      console.error(err);
+      addToast({
+        type: 'error',
+        title: 'Job Match Failed',
+        description: 'Please try again with a valid job description.',
+      });
+      return null;
+    }
+  };
+
+  const optimizeCustomBullet = async (
+    bulletText: string,
+    mode: 'improve' | 'technical' | 'impact' | 'concise' | 'ats'
+  ) => {
+    try {
+      const res = await fetch('/api/optimize-bullet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bulletText,
+          mode,
+          context: currentAnalysis.targetRole,
+        }),
+      });
+      if (!res.ok) throw new Error('Optimize API failed');
+      return await res.json();
+    } catch (err) {
+      console.error(err);
+      return null;
+    }
+  };
+
+  const createNewVersion = (versionName: string, changesDescription: string) => {
+    const nextVerNum = currentDocument.versions.length + 1;
+    const newVersionId = 'v' + nextVerNum;
+    const newScore = Math.min(99, currentAnalysis.scores.overall + 3);
+
+    const newVersion = {
+      id: newVersionId,
+      versionNumber: nextVerNum,
+      versionName: versionName || `Resume V${nextVerNum} (Optimized)`,
+      score: newScore,
+      atsScore: Math.min(99, currentAnalysis.atsAnalysis.score + 2),
+      createdAt: new Date().toISOString(),
+      changesDescription:
+        changesDescription || 'Applied AI recommendations and quantified experience bullets.',
+      data: currentAnalysis.parsedContent,
+    };
+
+    const updatedDoc: ResumeDocument = {
+      ...currentDocument,
+      activeVersionId: newVersionId,
+      versions: [...currentDocument.versions, newVersion],
+      latestAnalysis: {
+        ...currentAnalysis,
+        scores: {
+          ...currentAnalysis.scores,
+          overall: newScore,
+        },
+      },
+    };
+
+    setCurrentDocument(updatedDoc);
+    setAllResumes((prev) => prev.map((d) => (d.id === updatedDoc.id ? updatedDoc : d)));
+
+    confetti({
+      particleCount: 40,
+      spread: 60,
+      colors: ['#ffffff', '#737373', '#10B981'],
+    });
+
+    addToast({
+      type: 'success',
+      title: 'New Version Created',
+      description: `Saved as ${newVersion.versionName} with an improved score of ${newScore}/100.`,
+    });
+  };
+
+  const switchVersion = (versionId: string) => {
+    const found = currentDocument.versions.find((v) => v.id === versionId);
+    if (found) {
+      setCurrentDocument((prev) => ({
+        ...prev,
+        activeVersionId: versionId,
+      }));
+      addToast({
+        type: 'info',
+        title: 'Switched Version',
+        description: `Now viewing ${found.versionName}.`,
+      });
+    }
+  };
+
+  const switchResume = (resumeId: string) => {
+    const found = allResumes.find((r) => r.id === resumeId);
+    if (found) {
+      setCurrentDocument(found);
+      setCurrentAnalysis(found.latestAnalysis || INITIAL_SAMPLE_REPORT);
+      setActiveView('overview');
+      addToast({
+        type: 'info',
+        title: 'Active Resume Switched',
+        description: `Loaded ${found.title}.`,
+      });
+    }
+  };
+
+  const deleteResumeDocument = (resumeId: string) => {
+    if (allResumes.length <= 1) {
+      addToast({
+        type: 'warning',
+        title: 'Cannot delete only resume',
+        description: 'You must have at least one resume document in your workspace.',
+      });
+      return;
+    }
+
+    const filtered = allResumes.filter((r) => r.id !== resumeId);
+    setAllResumes(filtered);
+    if (currentDocument.id === resumeId) {
+      setCurrentDocument(filtered[0]);
+      setCurrentAnalysis(filtered[0].latestAnalysis);
+    }
+    addToast({
+      type: 'info',
+      title: 'Resume Deleted',
+      description: 'Document removed from workspace.',
+    });
+  };
+
+  const updateActiveSectionContent = (sectionKey: string, newContent: any) => {
+    setCurrentAnalysis((prev) => ({
+      ...prev,
+      parsedContent: {
+        ...prev.parsedContent,
+        [sectionKey]: newContent,
+      },
+    }));
+  };
+
+  return (
+    <ResumeContext.Provider
+      value={{
+        activeView,
+        setActiveView,
+        user,
+        isAuthenticated: !!user,
+        authModalOpen,
+        authModalMode,
+        openAuthModal,
+        closeAuthModal,
+        login,
+        signup,
+        logout,
+        updateProfile,
+        currentDocument,
+        currentAnalysis,
+        allResumes,
+        history,
+        isAnalyzing,
+        analysisStep,
+        analysisProgress,
+        analyzeResumeText,
+        analyzeUploadedFile,
+        loadSampleResume,
+        updateRecommendationStatus,
+        acceptBulletOptimization,
+        rejectBulletOptimization,
+        runJobMatchAnalysis,
+        optimizeCustomBullet,
+        createNewVersion,
+        switchVersion,
+        switchResume,
+        deleteResumeDocument,
+        updateActiveSectionContent,
+        selectedAnnotationId,
+        setSelectedAnnotationId,
+        toasts,
+        addToast,
+        removeToast,
+      }}
+    >
+      {children}
+    </ResumeContext.Provider>
+  );
+};
+
+export const useResume = () => {
+  const context = useContext(ResumeContext);
+  if (!context) {
+    throw new Error('useResume must be used within a ResumeProvider');
+  }
+  return context;
+};

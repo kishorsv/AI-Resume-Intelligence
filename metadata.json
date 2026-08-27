@@ -1,0 +1,6 @@
+{
+  "name": "AI Resume Intelligence",
+  "description": "AI-powered resume analysis, ATS compatibility scoring, skill gap detection, and bullet optimization SaaS platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
