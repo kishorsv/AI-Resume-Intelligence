@@ -19,6 +19,7 @@ import {
   Menu,
   X,
   LogOut,
+  Camera,
 } from 'lucide-react';
 import { useResume, ActiveView } from '../context/ResumeContext';
 
@@ -30,7 +31,7 @@ interface NavItem {
 }
 
 export const Sidebar: React.FC = () => {
-  const { activeView, setActiveView, currentAnalysis, logout, user } = useResume();
+  const { activeView, setActiveView, currentAnalysis, logout, user, openHeadshotStudio } = useResume();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const navItems: { section: string; items: NavItem[] }[] = [
@@ -152,21 +153,42 @@ export const Sidebar: React.FC = () => {
         </div>
 
         {/* Sidebar Footer User Card */}
-        <div className="p-5 border-t border-[#171717] bg-black mt-auto">
+        <div className="p-4 border-t border-[#171717] bg-black mt-auto">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 truncate">
-              <div className="w-8 h-8 rounded-full bg-[#737373] text-black text-[10px] font-bold flex items-center justify-center shrink-0">
-                {user?.name ? user.name.slice(0, 2).toUpperCase() : 'AM'}
+            <div
+              onClick={openHeadshotStudio}
+              title="Click to customize AI Headshot & Profile"
+              className="flex items-center gap-3 truncate cursor-pointer group"
+            >
+              <div className="relative w-8 h-8 rounded-sm overflow-hidden border border-[#262626] group-hover:border-white transition-all bg-[#171717] text-black text-[10px] font-bold flex items-center justify-center shrink-0">
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user?.name || 'User'}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>{user?.name ? user.name.slice(0, 2).toUpperCase() : 'AM'}</span>
+                )}
+                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                  <Camera className="w-3 h-3" />
+                </div>
               </div>
               <div className="truncate text-left">
-                <div className="text-xs font-semibold text-[#F5F5F5] truncate">{user?.name || 'Alex Mercer'}</div>
-                <div className="text-[10px] text-[#737373] truncate">Pro Plan User</div>
+                <div className="text-xs font-semibold text-[#F5F5F5] group-hover:text-white transition-colors truncate">
+                  {user?.name || 'Alex Mercer'}
+                </div>
+                <div className="text-[10px] text-green-400 font-mono flex items-center gap-1">
+                  <span>AI Headshot</span>
+                  <span className="text-[8px] text-[#737373]">• Edit</span>
+                </div>
               </div>
             </div>
             <button
               onClick={logout}
               title="Sign Out"
-              className="p-1.5 text-[#737373] hover:text-red-500 transition-colors rounded-sm"
+              className="p-1.5 text-[#737373] hover:text-red-500 transition-colors rounded-sm cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>

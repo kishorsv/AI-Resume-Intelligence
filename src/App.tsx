@@ -4,6 +4,7 @@ import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { ToastContainer } from './components/ToastContainer';
 import { AuthModal } from './components/AuthModal';
+import { HeadshotStudioModal } from './components/HeadshotStudioModal';
 
 // Views
 import { LandingPage } from './components/views/LandingPage';
@@ -89,6 +90,7 @@ export default function App() {
       <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black font-sans antialiased">
         <Navbar />
         <MainContent />
+        <HeadshotStudioModal />
         <AuthModal />
         <ToastContainer />
       </div>

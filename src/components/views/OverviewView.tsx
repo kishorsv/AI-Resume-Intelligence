@@ -15,6 +15,8 @@ import {
   Eye,
   Check,
   X,
+  Camera,
+  User,
 } from 'lucide-react';
 import { useResume } from '../../context/ResumeContext';
 
@@ -24,6 +26,7 @@ export const OverviewView: React.FC = () => {
     currentAnalysis,
     setActiveView,
     updateRecommendationStatus,
+    openHeadshotStudio,
     user,
   } = useResume();
 
@@ -44,30 +47,69 @@ export const OverviewView: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* 1. TOP HEADER & PRIMARY ACTION */}
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#171717] pb-8">
-        <div>
-          <h2 className="text-3xl font-light text-[#F5F5F5] tracking-tight">
-            {getGreeting()}, {user?.name ? user.name.split(' ')[0] : 'Alex'}.
-          </h2>
-          <p className="text-[#737373] text-sm mt-1">
-            Your resume intelligence profile is currently <span className="text-[#F5F5F5] font-medium">{scores.overall}% optimized</span> for {currentAnalysis.targetRole || 'Senior Full-Stack Engineer'}.
-          </p>
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-[#171717] pb-8">
+        <div className="flex items-center gap-4 sm:gap-5">
+          {/* Personalized Headshot Avatar */}
+          <div
+            onClick={openHeadshotStudio}
+            title="Click to open AI Headshot Studio"
+            className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-sm overflow-hidden border-2 border-[#262626] hover:border-white transition-all cursor-pointer group shrink-0 bg-black shadow-lg"
+          >
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.name}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+              />
+            ) : (
+              <div className="w-full h-full bg-[#171717] text-white flex items-center justify-center font-bold text-lg font-mono">
+                {user?.name ? user.name.slice(0, 2).toUpperCase() : 'AM'}
+              </div>
+            )}
+            {/* Hover overlay with Camera icon */}
+            <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white">
+              <Camera className="w-4 h-4 mb-0.5" />
+              <span className="text-[8px] uppercase tracking-wider font-bold">AI Studio</span>
+            </div>
+            {/* Live verified indicator */}
+            <div className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-black" />
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#737373] font-mono">
+                Candidate Profile
+              </span>
+              <span className="px-2 py-0.5 bg-[#171717] border border-[#262626] text-[9px] font-mono text-green-400 font-bold uppercase rounded-sm">
+                Pro Verified
+              </span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-light text-[#F5F5F5] tracking-tight">
+              {getGreeting()}, <span className="font-semibold text-white">{user?.name || 'Alex Mercer'}</span>.
+            </h2>
+            <p className="text-[#737373] text-xs sm:text-sm mt-0.5">
+              Resume intelligence is <span className="text-white font-medium">{scores.overall}% optimized</span> for{' '}
+              <span className="text-[#F5F5F5] font-mono">{user?.targetRole || currentAnalysis.targetRole || 'Senior Full-Stack Engineer'}</span>.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            id="overview-btn-open-headshot-studio"
+            onClick={openHeadshotStudio}
+            className="bg-[#171717] hover:bg-[#262626] border border-white/20 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all rounded-sm flex items-center gap-2 cursor-pointer shadow-sm group"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-green-400 group-hover:rotate-12 transition-transform" />
+            <span>AI Headshot Studio</span>
+          </button>
           <button
             id="overview-btn-analyze-new"
             onClick={() => setActiveView('upload')}
-            className="bg-white text-black px-6 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-[#F5F5F5] transition-all rounded-sm shadow-sm cursor-pointer"
+            className="bg-white text-black px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-[#F5F5F5] transition-all rounded-sm shadow-sm cursor-pointer"
           >
             Analyze New Resume
-          </button>
-          <button
-            id="overview-btn-view-recs"
-            onClick={() => setActiveView('recommendations')}
-            className="bg-[#171717] border border-[#262626] text-white px-5 py-2.5 text-xs font-semibold uppercase tracking-wider hover:bg-[#262626] transition-all rounded-sm cursor-pointer"
-          >
-            All Recommendations
           </button>
         </div>
       </header>

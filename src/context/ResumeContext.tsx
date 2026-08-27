@@ -90,6 +90,11 @@ interface ResumeContextType {
   selectedAnnotationId: string | null;
   setSelectedAnnotationId: (id: string | null) => void;
 
+  // Headshot Studio
+  isHeadshotStudioOpen: boolean;
+  openHeadshotStudio: () => void;
+  closeHeadshotStudio: () => void;
+
   // Toasts
   toasts: ToastMessage[];
   addToast: (toast: Omit<ToastMessage, 'id'>) => void;
@@ -120,6 +125,7 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       id: 'usr_demo_01',
       name: 'Alex Mercer',
       email: 'alex.mercer@devmail.io',
+      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
       targetRole: 'Senior Full-Stack Engineer',
       experienceLevel: 'Senior (6+ years)',
       createdAt: new Date().toISOString(),
@@ -193,6 +199,11 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   // Selected annotation
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+
+  // Headshot Studio
+  const [isHeadshotStudioOpen, setIsHeadshotStudioOpen] = useState(false);
+  const openHeadshotStudio = () => setIsHeadshotStudioOpen(true);
+  const closeHeadshotStudio = () => setIsHeadshotStudioOpen(false);
 
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -749,6 +760,9 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         updateActiveSectionContent,
         selectedAnnotationId,
         setSelectedAnnotationId,
+        isHeadshotStudioOpen,
+        openHeadshotStudio,
+        closeHeadshotStudio,
         toasts,
         addToast,
         removeToast,

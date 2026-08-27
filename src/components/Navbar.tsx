@@ -10,6 +10,7 @@ import {
   Layers,
   ArrowRight,
   Check,
+  Camera,
 } from 'lucide-react';
 import { useResume } from '../context/ResumeContext';
 
@@ -21,6 +22,7 @@ export const Navbar: React.FC = () => {
     isAuthenticated,
     openAuthModal,
     logout,
+    openHeadshotStudio,
     currentDocument,
     allResumes,
     switchResume,
@@ -243,9 +245,18 @@ export const Navbar: React.FC = () => {
                   <button
                     id="btn-user-profile-menu"
                     onClick={() => setUserMenuOpen(!userMenuOpen)}
-                    className="w-8 h-8 rounded-full bg-[#737373] text-black text-[10px] font-bold flex items-center justify-center hover:opacity-90 transition-opacity"
+                    className="w-8 h-8 rounded-full overflow-hidden border border-[#262626] bg-[#737373] text-black text-[10px] font-bold flex items-center justify-center hover:border-white transition-all cursor-pointer shrink-0"
                   >
-                    {user?.name ? user.name.slice(0, 2).toUpperCase() : 'AM'}
+                    {user?.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user?.name || 'User'}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{user?.name ? user.name.slice(0, 2).toUpperCase() : 'AM'}</span>
+                    )}
                   </button>
 
                   {userMenuOpen && (
@@ -254,16 +265,36 @@ export const Navbar: React.FC = () => {
                       className="absolute right-0 mt-2 w-56 bg-[#171717] border border-[#262626] rounded-sm p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
                       onMouseLeave={() => setUserMenuOpen(false)}
                     >
-                      <div className="px-3 py-2 border-b border-[#262626]">
-                        <div className="font-semibold text-xs text-[#F5F5F5] truncate">
-                          {user?.name || 'Alex Mercer'}
-                        </div>
-                        <div className="text-[10px] text-[#737373] truncate">
-                          {user?.email || 'alex.mercer@devmail.io'}
+                      <div className="px-3 py-2 border-b border-[#262626] flex items-center gap-2.5">
+                        {user?.avatarUrl && (
+                          <img
+                            src={user.avatarUrl}
+                            alt={user?.name}
+                            referrerPolicy="no-referrer"
+                            className="w-7 h-7 rounded-sm object-cover border border-[#262626]"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-xs text-[#F5F5F5] truncate">
+                            {user?.name || 'Alex Mercer'}
+                          </div>
+                          <div className="text-[10px] text-[#737373] truncate">
+                            {user?.email || 'alex.mercer@devmail.io'}
+                          </div>
                         </div>
                       </div>
 
                       <div className="space-y-1 py-1 text-xs">
+                        <button
+                          onClick={() => {
+                            openHeadshotStudio();
+                            setUserMenuOpen(false);
+                          }}
+                          className="w-full text-left px-3 py-2 rounded-sm text-green-400 hover:text-green-300 hover:bg-black flex items-center gap-2 font-medium"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          AI Headshot Studio
+                        </button>
                         <button
                           onClick={() => {
                             setActiveView('settings');
