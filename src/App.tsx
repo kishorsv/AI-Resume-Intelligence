@@ -5,6 +5,7 @@ import { Sidebar } from './components/Sidebar';
 import { ToastContainer } from './components/ToastContainer';
 import { AuthModal } from './components/AuthModal';
 import { HeadshotStudioModal } from './components/HeadshotStudioModal';
+import { LinkedInImportModal } from './components/LinkedInImportModal';
 
 // Views
 import { LandingPage } from './components/views/LandingPage';
@@ -91,6 +92,7 @@ export default function App() {
         <Navbar />
         <MainContent />
         <HeadshotStudioModal />
+        <LinkedInImportModal />
         <AuthModal />
         <ToastContainer />
       </div>

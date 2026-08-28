@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   FileCode,
   Layers,
+  Linkedin,
 } from 'lucide-react';
 import { useResume } from '../../context/ResumeContext';
 import { SAMPLE_RESUME_TEXT } from '../../data/sampleResume';
@@ -23,14 +24,17 @@ export const UploadView: React.FC = () => {
     analysisStep,
     analysisProgress,
     loadSampleResume,
+    openLinkedInImportModal,
+    user,
   } = useResume();
 
   const [mode, setMode] = useState<'upload' | 'paste'>('upload');
   const [dragOver, setDragOver] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [pastedText, setPastedText] = useState('');
-  const [targetRole, setTargetRole] = useState('Senior Full-Stack Engineer');
+  const [targetRole, setTargetRole] = useState(user?.targetRole || 'Senior Full-Stack Engineer');
   const [error, setError] = useState('');
+  const [quickLinkedInUrl, setQuickLinkedInUrl] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const rolePresets = [
@@ -286,6 +290,34 @@ export const UploadView: React.FC = () => {
             </button>
           </div>
         )}
+      </div>
+
+      {/* LinkedIn Profile Ingestion Card */}
+      <div className="p-6 bg-gradient-to-r from-neutral-950 via-neutral-950 to-[#0A66C2]/10 border border-neutral-800 rounded-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#0A66C2]/20 border border-[#0A66C2]/40 flex items-center justify-center text-[#0A66C2] shrink-0">
+            <Linkedin className="w-5 h-5 fill-current" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-white">Import Data from Public LinkedIn Profile</span>
+              <span className="px-2 py-0.2 text-[9px] font-mono rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                Skills & Projects
+              </span>
+            </div>
+            <p className="text-xs text-neutral-400 mt-0.5">
+              Input your public profile URL or handle to automatically extract and populate technical skills and projects.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => openLinkedInImportModal()}
+          className="py-2.5 px-4 bg-[#0A66C2] hover:bg-[#004182] text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 whitespace-nowrap shadow-md shadow-[#0A66C2]/20 cursor-pointer shrink-0"
+        >
+          <Linkedin className="w-4 h-4 fill-current" />
+          <span>Launch LinkedIn Ingestion</span>
+        </button>
       </div>
 
       {/* Quick Demo Preload */}

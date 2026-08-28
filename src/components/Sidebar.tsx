@@ -20,6 +20,7 @@ import {
   X,
   LogOut,
   Camera,
+  Linkedin,
 } from 'lucide-react';
 import { useResume, ActiveView } from '../context/ResumeContext';
 
@@ -31,7 +32,15 @@ interface NavItem {
 }
 
 export const Sidebar: React.FC = () => {
-  const { activeView, setActiveView, currentAnalysis, logout, user, openHeadshotStudio } = useResume();
+  const {
+    activeView,
+    setActiveView,
+    currentAnalysis,
+    logout,
+    user,
+    openHeadshotStudio,
+    openLinkedInImportModal,
+  } = useResume();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const navItems: { section: string; items: NavItem[] }[] = [

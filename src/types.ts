@@ -396,3 +396,63 @@ export interface AnalysisHistoryItem {
   issuesCount: number;
   improvementsCount: number;
 }
+
+export interface LinkedInCandidateInfo {
+  name: string;
+  headline: string;
+  location: string;
+  summary: string;
+  avatarUrl?: string;
+  profileUrl: string;
+  currentCompany?: string;
+  connections?: string;
+}
+
+export interface LinkedInParsedProfile {
+  candidate: LinkedInCandidateInfo;
+  extractedSkills: ExtractedSkill[];
+  skillsGrouped: {
+    category: string;
+    items: string[];
+  }[];
+  projects: ProjectAnalysisItem[];
+  parsedProjects: {
+    id: string;
+    name: string;
+    title?: string;
+    role?: string;
+    technologies: string[];
+    description: string;
+    bullets?: string[];
+    link?: string;
+  }[];
+  experiences?: {
+    id: string;
+    company: string;
+    role: string;
+    location: string;
+    startDate: string;
+    endDate: string;
+    current?: boolean;
+    bullets: string[];
+  }[];
+  education?: {
+    id: string;
+    institution: string;
+    degree: string;
+    field?: string;
+    graduationDate?: string;
+  }[];
+  certifications?: {
+    name: string;
+    issuer: string;
+    date: string;
+  }[];
+  importStats: {
+    totalSkills: number;
+    totalProjects: number;
+    topCategories: string[];
+    sourceUrl: string;
+    fetchedAt: string;
+  };
+}

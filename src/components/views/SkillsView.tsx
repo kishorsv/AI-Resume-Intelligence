@@ -13,12 +13,14 @@ import {
   Tag,
   FileSearch,
   X,
+  Linkedin,
+  Sparkles,
 } from 'lucide-react';
 import { useResume } from '../../context/ResumeContext';
 import { DetectedSkill } from '../../types';
 
 export const SkillsView: React.FC = () => {
-  const { currentAnalysis } = useResume();
+  const { currentAnalysis, openLinkedInImportModal } = useResume();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeSkillModal, setActiveSkillModal] = useState<DetectedSkill | null>(null);
@@ -59,16 +61,26 @@ export const SkillsView: React.FC = () => {
           </p>
         </div>
 
-        {/* Search */}
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-3" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search 42 skills..."
-            className="w-full bg-neutral-900 border border-neutral-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors"
-          />
+        {/* Actions & Search */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <button
+            onClick={() => openLinkedInImportModal()}
+            className="px-3.5 py-2 bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm shadow-[#0A66C2]/20 shrink-0"
+          >
+            <Linkedin className="w-4 h-4 fill-current" />
+            <span>Import from LinkedIn</span>
+          </button>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search skills..."
+              className="w-full bg-neutral-900 border border-neutral-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors"
+            />
+          </div>
         </div>
       </div>
 

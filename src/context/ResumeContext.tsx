@@ -11,6 +11,7 @@ import {
   BulletOptimization,
   JobMatchResult,
   SkillCoverageData,
+  LinkedInParsedProfile,
 } from '../types';
 import {
   INITIAL_SAMPLE_DOCUMENT,
@@ -102,6 +103,21 @@ interface ResumeContextType {
   setResumeTemplate: (template: ResumeTemplateId) => void;
   templateDensity: TemplateDensity;
   setTemplateDensity: (density: TemplateDensity) => void;
+
+  // LinkedIn Import
+  isImportingLinkedIn: boolean;
+  linkedInImportModalOpen: boolean;
+  linkedInInitialUrl: string;
+  lastLinkedInParsed: LinkedInParsedProfile | null;
+  openLinkedInImportModal: (initialUrl?: string) => void;
+  closeLinkedInImportModal: () => void;
+  fetchLinkedInProfile: (profileUrl: string, targetRole?: string) => Promise<LinkedInParsedProfile | null>;
+  applyLinkedInData: (
+    parsedData: LinkedInParsedProfile,
+    selectedSkillIds?: string[],
+    selectedProjectIds?: string[],
+    mode?: 'merge' | 'replace'
+  ) => void;
 
   // Toasts
   toasts: ToastMessage[];
@@ -240,6 +256,146 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       const updated = { ...prev, templateDensity: newDensity };
       localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(updated));
       return updated;
+    });
+  };
+
+  // LinkedIn Import State
+  const [isImportingLinkedIn, setIsImportingLinkedIn] = useState(false);
+  const [linkedInImportModalOpen, setLinkedInImportModalOpen] = useState(false);
+  const [linkedInInitialUrl, setLinkedInInitialUrl] = useState('');
+  const [lastLinkedInParsed, setLastLinkedInParsed] = useState<LinkedInParsedProfile | null>(null);
+
+  const openLinkedInImportModal = (initialUrl: string = '') => {
+    if (initialUrl) setLinkedInInitialUrl(initialUrl);
+    setLinkedInImportModalOpen(true);
+  };
+
+  const closeLinkedInImportModal = () => {
+    setLinkedInImportModalOpen(false);
+  };
+
+  const fetchLinkedInProfile = async (
+    profileUrl: string,
+    targetRole?: string
+  ): Promise<LinkedInParsedProfile | null> => {
+    setIsImportingLinkedIn(true);
+    try {
+      const res = await fetch('/api/parse-linkedin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profileUrl,
+          targetRole: targetRole || currentAnalysis.targetRole || user?.targetRole || 'Senior Full-Stack Engineer',
+        }),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to fetch LinkedIn profile.');
+      }
+
+      const data: LinkedInParsedProfile = await res.json();
+      setLastLinkedInParsed(data);
+      return data;
+    } catch (err: any) {
+      console.error('fetchLinkedInProfile error:', err);
+      addToast({
+        type: 'error',
+        title: 'LinkedIn Ingestion Failed',
+        description: err.message || 'Could not parse the provided profile URL.',
+      });
+      return null;
+    } finally {
+      setIsImportingLinkedIn(false);
+    }
+  };
+
+  const applyLinkedInData = (
+    parsedData: LinkedInParsedProfile,
+    selectedSkillIds?: string[],
+    selectedProjectIds?: string[],
+    mode: 'merge' | 'replace' = 'merge'
+  ) => {
+    const skillsToApply = selectedSkillIds
+      ? parsedData.extractedSkills.filter((s) => selectedSkillIds.includes(s.id))
+      : parsedData.extractedSkills;
+
+    const projectsToApply = selectedProjectIds
+      ? parsedData.projects.filter((p) => selectedProjectIds.includes(p.id))
+      : parsedData.projects;
+
+    const parsedProjectsToApply = selectedProjectIds
+      ? (parsedData.parsedProjects || []).filter((p) => selectedProjectIds.includes(p.id))
+      : parsedData.parsedProjects || [];
+
+    setCurrentAnalysis((prev) => {
+      // Merge or replace skills
+      const existingSkills = mode === 'replace' ? [] : prev.skillsBreakdown?.extractedSkills || [];
+      const existingSkillNames = new Set(existingSkills.map((s) => s.name.toLowerCase()));
+
+      const newSkills = skillsToApply.filter(
+        (s) => !existingSkillNames.has(s.name.toLowerCase())
+      );
+      const combinedSkills = [...existingSkills, ...newSkills];
+
+      // Update grouped skills for parsedContent
+      const updatedParsedSkills = mode === 'replace'
+        ? parsedData.skillsGrouped
+        : [
+            ...(prev.parsedContent?.skills || []),
+            ...parsedData.skillsGrouped.filter(
+              (group) =>
+                !(prev.parsedContent?.skills || []).some(
+                  (existing) => existing.category.toLowerCase() === group.category.toLowerCase()
+                )
+            ),
+          ];
+
+      // Update projects
+      const existingProjects = mode === 'replace' ? [] : prev.projects || [];
+      const existingProjectTitles = new Set(
+        existingProjects.map((p) => (p.title || p.projectName || '').toLowerCase())
+      );
+      const newProjects = projectsToApply.filter(
+        (p) => !existingProjectTitles.has((p.title || p.projectName || '').toLowerCase())
+      );
+      const combinedProjects = [...existingProjects, ...newProjects];
+
+      const existingParsedProj = mode === 'replace' ? [] : prev.parsedContent?.projects || [];
+      const combinedParsedProj = [...existingParsedProj, ...parsedProjectsToApply];
+
+      return {
+        ...prev,
+        skillsBreakdown: {
+          ...prev.skillsBreakdown,
+          extractedSkills: combinedSkills,
+          totalSkillsCount: combinedSkills.length,
+        },
+        projects: combinedProjects,
+        parsedContent: {
+          ...prev.parsedContent,
+          skills: updatedParsedSkills,
+          projects: combinedParsedProj,
+          contact: {
+            ...prev.parsedContent.contact,
+            name: prev.parsedContent.contact.name || parsedData.candidate.name,
+            linkedin: parsedData.candidate.profileUrl || prev.parsedContent.contact.linkedin,
+          },
+        },
+      };
+    });
+
+    confetti({
+      particleCount: 50,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ['#0A66C2', '#0077B5', '#ffffff', '#10B981'],
+    });
+
+    addToast({
+      type: 'success',
+      title: 'LinkedIn Data Synced',
+      description: `Imported ${skillsToApply.length} skills and ${projectsToApply.length} evaluated projects into your workspace.`,
     });
   };
 
@@ -805,6 +961,14 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         setResumeTemplate,
         templateDensity,
         setTemplateDensity,
+        isImportingLinkedIn,
+        linkedInImportModalOpen,
+        linkedInInitialUrl,
+        lastLinkedInParsed,
+        openLinkedInImportModal,
+        closeLinkedInImportModal,
+        fetchLinkedInProfile,
+        applyLinkedInData,
         toasts,
         addToast,
         removeToast,
