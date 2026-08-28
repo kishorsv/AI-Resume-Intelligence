@@ -4,6 +4,8 @@ import {
   AnalysisReport,
   ResumeDocument,
   UserProfile,
+  ResumeTemplateId,
+  TemplateDensity,
   AnalysisHistoryItem,
   AIRecommendation,
   BulletOptimization,
@@ -95,6 +97,12 @@ interface ResumeContextType {
   openHeadshotStudio: () => void;
   closeHeadshotStudio: () => void;
 
+  // Resume Templates & Layouts
+  resumeTemplate: ResumeTemplateId;
+  setResumeTemplate: (template: ResumeTemplateId) => void;
+  templateDensity: TemplateDensity;
+  setTemplateDensity: (density: TemplateDensity) => void;
+
   // Toasts
   toasts: ToastMessage[];
   addToast: (toast: Omit<ToastMessage, 'id'>) => void;
@@ -128,6 +136,8 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
       targetRole: 'Senior Full-Stack Engineer',
       experienceLevel: 'Senior (6+ years)',
+      resumeTemplate: 'modern-executive',
+      templateDensity: 'balanced',
       createdAt: new Date().toISOString(),
     };
   });
@@ -204,6 +214,34 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [isHeadshotStudioOpen, setIsHeadshotStudioOpen] = useState(false);
   const openHeadshotStudio = () => setIsHeadshotStudioOpen(true);
   const closeHeadshotStudio = () => setIsHeadshotStudioOpen(false);
+
+  // Resume Templates & Layouts
+  const [resumeTemplate, setResumeTemplateState] = useState<ResumeTemplateId>(() => {
+    return user?.resumeTemplate || 'modern-executive';
+  });
+  const [templateDensity, setTemplateDensityState] = useState<TemplateDensity>(() => {
+    return user?.templateDensity || 'balanced';
+  });
+
+  const setResumeTemplate = (newTemplate: ResumeTemplateId) => {
+    setResumeTemplateState(newTemplate);
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, resumeTemplate: newTemplate };
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const setTemplateDensity = (newDensity: TemplateDensity) => {
+    setTemplateDensityState(newDensity);
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, templateDensity: newDensity };
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(updated));
+      return updated;
+    });
+  };
 
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -763,6 +801,10 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         isHeadshotStudioOpen,
         openHeadshotStudio,
         closeHeadshotStudio,
+        resumeTemplate,
+        setResumeTemplate,
+        templateDensity,
+        setTemplateDensity,
         toasts,
         addToast,
         removeToast,

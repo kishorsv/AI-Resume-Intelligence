@@ -9,15 +9,19 @@ import {
   FileCode,
   ShieldCheck,
   Check,
+  Layout,
 } from 'lucide-react';
 import { useResume } from '../../context/ResumeContext';
+import { RESUME_TEMPLATES } from '../../data/resumeTemplates';
+import { ResumeTemplateId } from '../../types';
 
 export const ExportView: React.FC = () => {
-  const { currentDocument, currentAnalysis, addToast } = useResume();
-  const [template, setTemplate] = useState<'minimal' | 'professional' | 'modern' | 'executive'>(
-    'minimal'
-  );
+  const { currentDocument, currentAnalysis, addToast, resumeTemplate, setResumeTemplate, templateDensity } =
+    useResume();
   const [isExporting, setIsExporting] = useState(false);
+
+  const activeTemplateConfig =
+    RESUME_TEMPLATES.find((t) => t.id === resumeTemplate) || RESUME_TEMPLATES[0];
 
   const parsed = currentAnalysis.parsedContent;
 
@@ -92,35 +96,39 @@ export const ExportView: React.FC = () => {
       {/* Template Selection Pills */}
       <div className="p-6 bg-neutral-950 border border-neutral-800 rounded-xl space-y-4 print:hidden">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-heading font-bold uppercase tracking-wider text-white">
-            Select ATS-Compliant Layout Archetype
+          <h3 className="text-xs font-heading font-bold uppercase tracking-wider text-white flex items-center gap-2">
+            <Layout className="w-4 h-4 text-green-400" />
+            <span>Select ATS-Compliant Layout Archetype</span>
           </h3>
           <span className="text-xs font-mono text-emerald-400 font-bold flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" /> 100% Parser Safe
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { id: 'minimal', label: 'Minimalist Strict', desc: 'Single-column, zero OCR risk' },
-            { id: 'professional', label: 'Professional Standard', desc: 'High-contrast typography' },
-            { id: 'modern', label: 'Modern Technical', desc: 'Subtle divider accents' },
-            { id: 'executive', label: 'Executive Leadership', desc: 'Leadership hierarchy' },
-          ].map((t) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {RESUME_TEMPLATES.map((t) => (
             <button
               key={t.id}
-              onClick={() => setTemplate(t.id as any)}
-              className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                template === t.id
-                  ? 'bg-neutral-900 border-white text-white'
+              onClick={() => {
+                setResumeTemplate(t.id);
+                addToast({
+                  type: 'info',
+                  title: 'Template Switched',
+                  description: `Switched layout to "${t.name}".`,
+                });
+              }}
+              className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between ${
+                resumeTemplate === t.id
+                  ? 'bg-neutral-900 border-white text-white shadow-lg'
                   : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'
               }`}
             >
               <div className="font-semibold text-xs text-white mb-1 flex items-center justify-between">
-                <span>{t.label}</span>
-                {template === t.id && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                <span className="truncate">{t.name}</span>
+                {resumeTemplate === t.id && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
               </div>
-              <div className="text-[10px] text-neutral-400 leading-snug">{t.desc}</div>
+              <div className="text-[10px] text-neutral-400 leading-snug line-clamp-2">{t.tagline}</div>
+              <div className="mt-2 text-[9px] font-mono text-green-400/80">{t.atsScoreTier}</div>
             </button>
           ))}
         </div>

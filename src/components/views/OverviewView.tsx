@@ -17,8 +17,10 @@ import {
   X,
   Camera,
   User,
+  Layout,
 } from 'lucide-react';
 import { useResume } from '../../context/ResumeContext';
+import { RESUME_TEMPLATES } from '../../data/resumeTemplates';
 
 export const OverviewView: React.FC = () => {
   const {
@@ -28,7 +30,12 @@ export const OverviewView: React.FC = () => {
     updateRecommendationStatus,
     openHeadshotStudio,
     user,
+    resumeTemplate,
+    templateDensity,
   } = useResume();
+
+  const activeTemplateConfig =
+    RESUME_TEMPLATES.find((t) => t.id === resumeTemplate) || RESUME_TEMPLATES[0];
 
   const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
 
@@ -210,7 +217,18 @@ export const OverviewView: React.FC = () => {
         {/* Left Column: Interactive Resume Intelligence Visualizer */}
         <div className="lg:col-span-7 flex flex-col">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-[#F5F5F5]">Resume Intelligence Preview</h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-[#F5F5F5]">Resume Intelligence Preview</h3>
+              <button
+                onClick={() => setActiveView('settings')}
+                title="Change active template in Settings"
+                className="flex items-center gap-1.5 px-2 py-0.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-green-400 text-[10px] font-mono rounded cursor-pointer transition-colors"
+              >
+                <Layout className="w-3 h-3" />
+                <span>{activeTemplateConfig.name}</span>
+                <span className="text-[8px] text-neutral-500">• {templateDensity}</span>
+              </button>
+            </div>
             <span className="text-[10px] text-[#737373] uppercase font-mono">{currentDocument.fileName}</span>
           </div>
 
@@ -218,21 +236,59 @@ export const OverviewView: React.FC = () => {
             <div className="absolute right-0 top-0 w-32 h-full bg-gradient-to-l from-black/20 to-transparent pointer-events-none" />
 
             {/* Document Skeleton / Simulated Resume Page */}
-            <div className="max-w-md mx-auto bg-black/60 border border-[#262626] p-6 shadow-2xl relative space-y-4">
-              {/* Header */}
-              <div className="border-b border-[#262626] pb-3">
-                <div className="text-sm font-bold tracking-tight text-white uppercase font-sans">
-                  {currentAnalysis.parsedContent.contact.name || 'Alex Mercer'}
+            <div
+              className={`max-w-md mx-auto bg-black/80 border border-[#262626] shadow-2xl relative transition-all ${
+                templateDensity === 'compact'
+                  ? 'p-4 space-y-3'
+                  : templateDensity === 'spacious'
+                  ? 'p-8 space-y-6'
+                  : 'p-6 space-y-4'
+              }`}
+            >
+              {/* Header depending on Template */}
+              {activeTemplateConfig.layoutType === 'header-accent' ? (
+                <div className="border-l-2 border-white pl-3 py-1 bg-neutral-900/60 rounded-r">
+                  <div className="text-sm font-bold tracking-tight text-white uppercase font-sans">
+                    {currentAnalysis.parsedContent.contact.name || 'Alex Mercer'}
+                  </div>
+                  <div className="text-[10px] text-green-400 font-mono mt-0.5">
+                    {user?.targetRole || 'Senior Full-Stack Engineer'} • {currentAnalysis.parsedContent.contact.location}
+                  </div>
                 </div>
-                <div className="text-[10px] text-[#737373] font-mono mt-0.5">
-                  {currentAnalysis.parsedContent.contact.location} • {currentAnalysis.parsedContent.contact.email}
+              ) : activeTemplateConfig.layoutType === 'code-dense' ? (
+                <div className="border-b border-green-900/60 pb-2 font-mono">
+                  <div className="text-xs text-green-400 font-bold">$ whoami</div>
+                  <div className="text-sm font-bold text-white tracking-tight">
+                    {currentAnalysis.parsedContent.contact.name || 'Alex Mercer'}
+                  </div>
+                  <div className="text-[9px] text-[#737373] mt-0.5">
+                    {currentAnalysis.parsedContent.contact.location} | {currentAnalysis.parsedContent.contact.email}
+                  </div>
                 </div>
-              </div>
+              ) : activeTemplateConfig.layoutType === 'serif-clean' ? (
+                <div className="border-b border-[#262626] pb-3 text-center">
+                  <div className="text-base font-serif font-bold tracking-normal text-white">
+                    {currentAnalysis.parsedContent.contact.name || 'Alex Mercer'}
+                  </div>
+                  <div className="text-[10px] text-[#737373] font-serif italic mt-0.5">
+                    {currentAnalysis.parsedContent.contact.location} • {currentAnalysis.parsedContent.contact.email}
+                  </div>
+                </div>
+              ) : (
+                <div className="border-b border-[#262626] pb-3">
+                  <div className="text-sm font-bold tracking-tight text-white uppercase font-sans">
+                    {currentAnalysis.parsedContent.contact.name || 'Alex Mercer'}
+                  </div>
+                  <div className="text-[10px] text-[#737373] font-mono mt-0.5">
+                    {currentAnalysis.parsedContent.contact.location} • {currentAnalysis.parsedContent.contact.email}
+                  </div>
+                </div>
+              )}
 
               {/* Summary Block */}
               <div className="space-y-1.5">
                 <div className="text-[9px] uppercase tracking-wider text-[#737373] font-bold">Summary</div>
-                <p className="text-[10px] text-neutral-300 leading-relaxed font-sans line-clamp-3">
+                <p className="text-[10px] text-neutral-300 leading-relaxed line-clamp-3">
                   {currentAnalysis.parsedContent.summary}
                 </p>
               </div>
@@ -298,8 +354,10 @@ export const OverviewView: React.FC = () => {
 
               {/* ATS Compliance Badge in document preview */}
               <div className="pt-2 flex items-center justify-between border-t border-[#262626] text-[9px]">
-                <span className="text-[#737373] uppercase font-mono">ATS Parser Format: Standard Single Column</span>
-                <span className="text-green-500 font-bold uppercase">100% Machine Readable</span>
+                <span className="text-[#737373] uppercase font-mono">
+                  Layout: {activeTemplateConfig.name} ({activeTemplateConfig.atsScoreTier})
+                </span>
+                <span className="text-green-500 font-bold uppercase">Parser Compliant</span>
               </div>
             </div>
           </div>

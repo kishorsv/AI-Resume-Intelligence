@@ -12,6 +12,31 @@ export type SkillCategory =
   | 'Domain Skills'
   | 'All';
 
+export type ResumeTemplateId =
+  | 'classic-ats'
+  | 'modern-executive'
+  | 'technical-mono'
+  | 'minimal-nordic'
+  | 'compact-grid'
+  | 'editorial-serif';
+
+export type TemplateDensity = 'compact' | 'balanced' | 'spacious';
+
+export interface ResumeTemplateConfig {
+  id: ResumeTemplateId;
+  name: string;
+  tagline: string;
+  description: string;
+  category: 'Pure ATS' | 'Executive' | 'Engineering' | 'Minimalist' | 'Classic';
+  atsScoreTier: '100% Guaranteed' | '99% Parser Safe' | '100% Standard' | '100% Parser Safe';
+  fontFamily: string;
+  layoutType: 'single-column' | 'header-accent' | 'two-column' | 'code-dense' | 'serif-clean';
+  accentColor: string;
+  keyFeatures: string[];
+  bestFor: string;
+  badgeText?: string;
+}
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -19,6 +44,8 @@ export interface UserProfile {
   avatarUrl?: string;
   targetRole?: string;
   experienceLevel?: string;
+  resumeTemplate?: ResumeTemplateId;
+  templateDensity?: TemplateDensity;
   createdAt: string;
 }
 
