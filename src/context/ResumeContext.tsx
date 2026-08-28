@@ -12,6 +12,7 @@ import {
   JobMatchResult,
   SkillCoverageData,
   LinkedInParsedProfile,
+  CoverLetterData,
 } from '../types';
 import {
   INITIAL_SAMPLE_DOCUMENT,
@@ -37,6 +38,7 @@ export type ActiveView =
   | 'versions'
   | 'history'
   | 'export'
+  | 'cover-letter'
   | 'settings';
 
 export interface ToastMessage {
@@ -119,6 +121,24 @@ interface ResumeContextType {
     mode?: 'merge' | 'replace'
   ) => void;
 
+  // Cover Letter Intelligence
+  coverLetters: CoverLetterData[];
+  currentCoverLetter: CoverLetterData | null;
+  isGeneratingCoverLetter: boolean;
+  generateCoverLetter: (options: {
+    jobDescription: string;
+    companyName: string;
+    jobTitle: string;
+    hiringManager?: string;
+    tone?: 'professional' | 'technical' | 'enthusiastic' | 'executive' | 'concise';
+    length?: 'compact' | 'standard' | 'detailed';
+    focusHighlights?: string[];
+  }) => Promise<CoverLetterData | null>;
+  setCurrentCoverLetter: (cl: CoverLetterData | null) => void;
+  updateCoverLetterParagraph: (id: string, newContent: string) => void;
+  updateCoverLetterFullText: (newText: string) => void;
+  deleteCoverLetter: (id: string) => void;
+
   // Toasts
   toasts: ToastMessage[];
   addToast: (toast: Omit<ToastMessage, 'id'>) => void;
@@ -130,6 +150,7 @@ const ResumeContext = createContext<ResumeContextType | undefined>(undefined);
 const STORAGE_KEY_RESUMES = 'ai_resume_intel_resumes_v1';
 const STORAGE_KEY_USER = 'ai_resume_intel_user_v1';
 const STORAGE_KEY_HISTORY = 'ai_resume_intel_history_v1';
+const STORAGE_KEY_COVER_LETTERS = 'ai_resume_intel_coverletters_v1';
 
 export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Navigation
@@ -396,6 +417,125 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       type: 'success',
       title: 'LinkedIn Data Synced',
       description: `Imported ${skillsToApply.length} skills and ${projectsToApply.length} evaluated projects into your workspace.`,
+    });
+  };
+
+  // Cover Letter Intelligence
+  const [coverLetters, setCoverLetters] = useState<CoverLetterData[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_COVER_LETTERS);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
+  });
+
+  const [currentCoverLetter, setCurrentCoverLetter] = useState<CoverLetterData | null>(null);
+  const [isGeneratingCoverLetter, setIsGeneratingCoverLetter] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_COVER_LETTERS, JSON.stringify(coverLetters));
+  }, [coverLetters]);
+
+  const generateCoverLetter = async (options: {
+    jobDescription: string;
+    companyName: string;
+    jobTitle: string;
+    hiringManager?: string;
+    tone?: 'professional' | 'technical' | 'enthusiastic' | 'executive' | 'concise';
+    length?: 'compact' | 'standard' | 'detailed';
+    focusHighlights?: string[];
+  }): Promise<CoverLetterData | null> => {
+    setIsGeneratingCoverLetter(true);
+    try {
+      const response = await fetch('/api/generate-cover-letter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resumeData: currentDocument.parsedContent,
+          jobDescription: options.jobDescription,
+          companyName: options.companyName,
+          jobTitle: options.jobTitle,
+          hiringManager: options.hiringManager || 'Hiring Manager',
+          tone: options.tone || 'professional',
+          length: options.length || 'standard',
+          focusHighlights: options.focusHighlights || [],
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to generate cover letter');
+      }
+
+      const generated: CoverLetterData = await response.json();
+      setCurrentCoverLetter(generated);
+      setCoverLetters((prev) => [generated, ...prev.filter((c) => c.id !== generated.id)]);
+
+      confetti({
+        particleCount: 40,
+        spread: 60,
+        origin: { y: 0.7 },
+        colors: ['#38BDF8', '#818CF8', '#34D399', '#ffffff'],
+      });
+
+      addToast({
+        type: 'success',
+        title: 'Cover Letter Generated',
+        description: `Successfully tailored cover letter for ${options.jobTitle} at ${options.companyName}.`,
+      });
+
+      return generated;
+    } catch (err: any) {
+      console.error('Failed to generate cover letter:', err);
+      addToast({
+        type: 'error',
+        title: 'Generation Failed',
+        description: err.message || 'Could not generate cover letter. Please try again.',
+      });
+      return null;
+    } finally {
+      setIsGeneratingCoverLetter(false);
+    }
+  };
+
+  const updateCoverLetterParagraph = (id: string, newContent: string) => {
+    if (!currentCoverLetter) return;
+    const updatedParagraphs = currentCoverLetter.paragraphs.map((p) =>
+      p.id === id ? { ...p, content: newContent } : p
+    );
+    const updatedFullText = updatedParagraphs.map((p) => p.content).join('\n\n');
+    const updated = {
+      ...currentCoverLetter,
+      paragraphs: updatedParagraphs,
+      fullText: updatedFullText,
+    };
+    setCurrentCoverLetter(updated);
+    setCoverLetters((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+  };
+
+  const updateCoverLetterFullText = (newText: string) => {
+    if (!currentCoverLetter) return;
+    const updated = {
+      ...currentCoverLetter,
+      fullText: newText,
+    };
+    setCurrentCoverLetter(updated);
+    setCoverLetters((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+  };
+
+  const deleteCoverLetter = (id: string) => {
+    setCoverLetters((prev) => prev.filter((c) => c.id !== id));
+    if (currentCoverLetter?.id === id) {
+      setCurrentCoverLetter(null);
+    }
+    addToast({
+      type: 'info',
+      title: 'Cover Letter Deleted',
+      description: 'The selected cover letter has been removed.',
     });
   };
 
@@ -969,6 +1109,14 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         closeLinkedInImportModal,
         fetchLinkedInProfile,
         applyLinkedInData,
+        coverLetters,
+        currentCoverLetter,
+        isGeneratingCoverLetter,
+        generateCoverLetter,
+        setCurrentCoverLetter,
+        updateCoverLetterParagraph,
+        updateCoverLetterFullText,
+        deleteCoverLetter,
         toasts,
         addToast,
         removeToast,

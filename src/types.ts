@@ -456,3 +456,34 @@ export interface LinkedInParsedProfile {
     fetchedAt: string;
   };
 }
+
+export interface CoverLetterParagraph {
+  id: string;
+  type: 'opening' | 'experience' | 'project' | 'alignment' | 'closing';
+  title: string;
+  content: string;
+  keyPoints?: string[];
+}
+
+export interface CoverLetterData {
+  id: string;
+  title: string;
+  createdAt: string;
+  companyName: string;
+  jobTitle: string;
+  hiringManager?: string;
+  jobDescription: string;
+  tone: 'professional' | 'technical' | 'enthusiastic' | 'executive' | 'concise';
+  length: 'compact' | 'standard' | 'detailed';
+  applicantName: string;
+  applicantEmail: string;
+  applicantPhone: string;
+  applicantLocation: string;
+  applicantTitle: string;
+  date: string;
+  paragraphs: CoverLetterParagraph[];
+  fullText: string;
+  matchedKeywords: string[];
+  relevanceScore: number;
+  highlightedAchievements: string[];
+}
