@@ -51,19 +51,62 @@
 
 /* Print utilities for resume export */
 @media print {
-  body {
+  @page {
+    margin: 10mm 12mm 10mm 12mm;
+    size: auto;
+  }
+
+  html, body {
     background: #ffffff !important;
     color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
-  .no-print {
+
+  /* Hide app navigation and overlays */
+  nav, aside, #sidebar, #toast-container, .no-print, [role="dialog"]:not(.print-modal-active) {
     display: none !important;
   }
+
   .print-only {
     display: block !important;
   }
+
   .page-break {
     page-break-after: always;
+    break-after: page;
+  }
+
+  .avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* When printing from print preview modal */
+  body.printing-resume * {
+    visibility: hidden;
+  }
+
+  body.printing-resume #resume-print-canvas,
+  body.printing-resume #resume-print-canvas * {
+    visibility: visible;
+  }
+
+  body.printing-resume #resume-print-canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 }
+
 
 

@@ -13,6 +13,7 @@ import {
   Camera,
   Cloud,
   RefreshCw,
+  Printer,
 } from 'lucide-react';
 import { useResume } from '../context/ResumeContext';
 
@@ -25,6 +26,7 @@ export const Navbar: React.FC = () => {
     openAuthModal,
     logout,
     openHeadshotStudio,
+    openPrintPreview,
     currentDocument,
     allResumes,
     switchResume,
@@ -260,6 +262,16 @@ export const Navbar: React.FC = () => {
 
               {/* Action Buttons */}
               <div className="flex items-center gap-3">
+                <button
+                  id="btn-nav-print-preview"
+                  onClick={openPrintPreview}
+                  title="Open Print & PDF Studio"
+                  className="py-2 px-3 bg-[#171717] hover:bg-[#262626] border border-white/20 text-white text-xs font-semibold rounded-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-sm group"
+                >
+                  <Printer className="w-3.5 h-3.5 text-sky-400 group-hover:scale-110 transition-transform" />
+                  <span className="hidden md:inline">Print Preview</span>
+                </button>
+
                 <button
                   id="btn-nav-upload-new"
                   onClick={() => setActiveView('upload')}

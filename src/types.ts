@@ -487,3 +487,40 @@ export interface CoverLetterData {
   relevanceScore: number;
   highlightedAchievements: string[];
 }
+
+export type PrintLayoutArchetype =
+  | 'modern-executive'
+  | 'classic-ats'
+  | 'technical-mono'
+  | 'minimal-nordic'
+  | 'two-column-rail'
+  | 'compact-one-page';
+
+export type PrintPaperSize = 'letter' | 'a4';
+export type PrintFontFamily = 'sans' | 'serif' | 'mono' | 'traditional';
+export type PrintFontSize = 'compact' | 'standard' | 'balanced' | 'large';
+export type PrintSpacing = 'tight' | 'standard' | 'relaxed';
+
+export interface PrintSectionVisibility {
+  summary: boolean;
+  skills: boolean;
+  experience: boolean;
+  projects: boolean;
+  education: boolean;
+  contactLinks: boolean;
+  headshot: boolean;
+  metricsHighlights: boolean;
+}
+
+export interface PrintLayoutConfig {
+  archetype: PrintLayoutArchetype;
+  paperSize: PrintPaperSize;
+  fontFamily: PrintFontFamily;
+  fontSize: PrintFontSize;
+  spacing: PrintSpacing;
+  accentColor: string;
+  visibility: PrintSectionVisibility;
+  zoomLevel: number;
+  includeWatermark: boolean;
+}
+

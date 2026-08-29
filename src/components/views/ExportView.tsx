@@ -16,8 +16,15 @@ import { RESUME_TEMPLATES } from '../../data/resumeTemplates';
 import { ResumeTemplateId } from '../../types';
 
 export const ExportView: React.FC = () => {
-  const { currentDocument, currentAnalysis, addToast, resumeTemplate, setResumeTemplate, templateDensity } =
-    useResume();
+  const {
+    currentDocument,
+    currentAnalysis,
+    addToast,
+    resumeTemplate,
+    setResumeTemplate,
+    templateDensity,
+    openPrintPreview,
+  } = useResume();
   const [isExporting, setIsExporting] = useState(false);
 
   const activeTemplateConfig =
@@ -26,7 +33,7 @@ export const ExportView: React.FC = () => {
   const parsed = currentAnalysis.parsedContent;
 
   const handlePrintPDF = () => {
-    window.print();
+    openPrintPreview();
   };
 
   const handleDownloadTXT = () => {
@@ -84,11 +91,12 @@ export const ExportView: React.FC = () => {
           </button>
 
           <button
+            id="btn-export-open-print-studio"
             onClick={handlePrintPDF}
-            className="py-2.5 px-5 bg-white hover:bg-neutral-200 text-black text-xs font-bold rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-lg"
+            className="py-2.5 px-5 bg-white hover:bg-neutral-200 text-black text-xs font-bold rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-lg group"
           >
-            <Printer className="w-4 h-4" />
-            <span>Print to PDF (100% ATS Ready)</span>
+            <Printer className="w-4 h-4 group-hover:scale-110 transition-transform" />
+            <span>Open Print Preview & PDF Studio</span>
           </button>
         </div>
       </div>

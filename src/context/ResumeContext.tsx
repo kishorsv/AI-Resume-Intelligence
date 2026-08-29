@@ -100,6 +100,11 @@ interface ResumeContextType {
   openHeadshotStudio: () => void;
   closeHeadshotStudio: () => void;
 
+  // Print Preview Studio
+  isPrintPreviewOpen: boolean;
+  openPrintPreview: () => void;
+  closePrintPreview: () => void;
+
   // Resume Templates & Layouts
   resumeTemplate: ResumeTemplateId;
   setResumeTemplate: (template: ResumeTemplateId) => void;
@@ -257,6 +262,11 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [isHeadshotStudioOpen, setIsHeadshotStudioOpen] = useState(false);
   const openHeadshotStudio = () => setIsHeadshotStudioOpen(true);
   const closeHeadshotStudio = () => setIsHeadshotStudioOpen(false);
+
+  // Print Preview Studio
+  const [isPrintPreviewOpen, setIsPrintPreviewOpen] = useState(false);
+  const openPrintPreview = () => setIsPrintPreviewOpen(true);
+  const closePrintPreview = () => setIsPrintPreviewOpen(false);
 
   // Resume Templates & Layouts
   const [resumeTemplate, setResumeTemplateState] = useState<ResumeTemplateId>(() => {
@@ -1161,6 +1171,9 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         isHeadshotStudioOpen,
         openHeadshotStudio,
         closeHeadshotStudio,
+        isPrintPreviewOpen,
+        openPrintPreview,
+        closePrintPreview,
         resumeTemplate,
         setResumeTemplate,
         templateDensity,

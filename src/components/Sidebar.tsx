@@ -21,6 +21,7 @@ import {
   LogOut,
   Camera,
   Linkedin,
+  Printer,
 } from 'lucide-react';
 import { useResume, ActiveView } from '../context/ResumeContext';
 
@@ -40,6 +41,7 @@ export const Sidebar: React.FC = () => {
     user,
     openHeadshotStudio,
     openLinkedInImportModal,
+    openPrintPreview,
   } = useResume();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
@@ -160,6 +162,23 @@ export const Sidebar: React.FC = () => {
               })}
             </div>
           ))}
+        </div>
+
+        {/* Quick Print Studio Launcher */}
+        <div className="px-4 py-2 border-t border-[#171717]">
+          <button
+            id="btn-sidebar-print-preview"
+            onClick={openPrintPreview}
+            className="w-full py-2 px-3 bg-[#171717] hover:bg-[#262626] border border-[#262626] hover:border-neutral-500 rounded-sm text-xs font-semibold text-neutral-200 flex items-center justify-between transition-colors cursor-pointer group"
+          >
+            <div className="flex items-center gap-2">
+              <Printer className="w-3.5 h-3.5 text-sky-400 group-hover:scale-110 transition-transform" />
+              <span>Print Preview</span>
+            </div>
+            <span className="text-[9px] font-mono bg-black px-1.5 py-0.5 rounded text-neutral-400 border border-[#262626]">
+              PDF
+            </span>
+          </button>
         </div>
 
         {/* Sidebar Footer User Card */}

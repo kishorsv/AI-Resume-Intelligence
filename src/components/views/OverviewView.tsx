@@ -18,6 +18,7 @@ import {
   Camera,
   User,
   Layout,
+  Printer,
 } from 'lucide-react';
 import { useResume } from '../../context/ResumeContext';
 import { RESUME_TEMPLATES } from '../../data/resumeTemplates';
@@ -29,6 +30,7 @@ export const OverviewView: React.FC = () => {
     setActiveView,
     updateRecommendationStatus,
     openHeadshotStudio,
+    openPrintPreview,
     user,
     resumeTemplate,
     templateDensity,
@@ -103,6 +105,14 @@ export const OverviewView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            id="overview-btn-print-preview"
+            onClick={openPrintPreview}
+            className="bg-[#171717] hover:bg-[#262626] border border-white/20 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all rounded-sm flex items-center gap-2 cursor-pointer shadow-sm group"
+          >
+            <Printer className="w-3.5 h-3.5 text-sky-400 group-hover:scale-110 transition-transform" />
+            <span>Print Preview</span>
+          </button>
           <button
             id="overview-btn-open-headshot-studio"
             onClick={openHeadshotStudio}
