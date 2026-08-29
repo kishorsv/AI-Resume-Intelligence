@@ -57,6 +57,7 @@ export const Sidebar: React.FC = () => {
       section: 'Intelligence & Alignment',
       items: [
         { id: 'job-match', label: 'Job Match', icon: Target },
+        { id: 'cover-letter', label: 'Cover Letter Studio', icon: FileText, badge: 'Gemini' },
         { id: 'skills', label: 'Skill Intelligence', icon: Cpu, badge: `${currentAnalysis.skills.length}` },
         { id: 'skill-gaps', label: 'Skill Gaps', icon: GitCompare },
       ],

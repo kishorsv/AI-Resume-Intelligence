@@ -249,6 +249,27 @@ export const JobMatchView: React.FC = () => {
               </ul>
             </div>
           </div>
+
+          {/* Direct Bridge to Cover Letter Studio */}
+          <div className="p-6 bg-gradient-to-r from-neutral-950 via-sky-950/20 to-neutral-950 border border-sky-800/30 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-sky-400" />
+                <h4 className="text-sm font-heading font-bold text-white">Generate Tailored Cover Letter for this Job</h4>
+              </div>
+              <p className="text-xs text-neutral-400">
+                Use Gemini 3.7 to weave your highest-scoring match points and metrics into a targeted letter for {roleTitle}.
+              </p>
+            </div>
+
+            <button
+              onClick={() => setActiveView('cover-letter')}
+              className="px-4 py-2.5 bg-sky-500 hover:bg-sky-400 text-black font-bold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-md"
+            >
+              <span>Launch Cover Letter Studio</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
     </div>

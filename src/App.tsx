@@ -25,6 +25,7 @@ import { RecommendationsView } from './components/views/RecommendationsView';
 import { VersionComparisonView } from './components/views/VersionComparisonView';
 import { HistoryView } from './components/views/HistoryView';
 import { ExportView } from './components/views/ExportView';
+import { CoverLetterView } from './components/views/CoverLetterView';
 import { SettingsView } from './components/views/SettingsView';
 
 const MainContent: React.FC = () => {
@@ -48,6 +49,8 @@ const MainContent: React.FC = () => {
         return <SkillGapView />;
       case 'job-match':
         return <JobMatchView />;
+      case 'cover-letter':
+        return <CoverLetterView />;
       case 'ats':
         return <ATSSimulatorView />;
       case 'bullets':
