@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import confetti from 'canvas-confetti';
 import {
   AnalysisReport,
@@ -139,6 +139,11 @@ interface ResumeContextType {
   updateCoverLetterFullText: (newText: string) => void;
   deleteCoverLetter: (id: string) => void;
 
+  // Autosave
+  lastAutosavedAt: Date | null;
+  isAutosaving: boolean;
+  saveResumeData: () => void;
+
   // Toasts
   toasts: ToastMessage[];
   addToast: (toast: Omit<ToastMessage, 'id'>) => void;
@@ -151,6 +156,7 @@ const STORAGE_KEY_RESUMES = 'ai_resume_intel_resumes_v1';
 const STORAGE_KEY_USER = 'ai_resume_intel_user_v1';
 const STORAGE_KEY_HISTORY = 'ai_resume_intel_history_v1';
 const STORAGE_KEY_COVER_LETTERS = 'ai_resume_intel_coverletters_v1';
+const STORAGE_KEY_LAST_AUTOSAVE = 'ai_resume_intel_last_autosave_v1';
 
 export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Navigation
@@ -556,6 +562,64 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
   }, [history]);
+
+  // Autosave Management
+  const [lastAutosavedAt, setLastAutosavedAt] = useState<Date | null>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_LAST_AUTOSAVE);
+    return saved ? new Date(saved) : null;
+  });
+  const [isAutosaving, setIsAutosaving] = useState(false);
+
+  const saveResumeData = useCallback(() => {
+    try {
+      setIsAutosaving(true);
+      const now = new Date();
+
+      // Ensure active document has latest analysis and parsed content
+      const updatedDoc: ResumeDocument = {
+        ...currentDocument,
+        updatedAt: now.toISOString(),
+        latestAnalysis: currentAnalysis,
+      };
+
+      const updatedAllResumes = allResumes.map((doc) =>
+        doc.id === updatedDoc.id ? updatedDoc : doc
+      );
+      if (!updatedAllResumes.some((doc) => doc.id === updatedDoc.id)) {
+        updatedAllResumes.unshift(updatedDoc);
+      }
+
+      localStorage.setItem(STORAGE_KEY_RESUMES, JSON.stringify(updatedAllResumes));
+      localStorage.setItem(STORAGE_KEY_LAST_AUTOSAVE, now.toISOString());
+      if (history) {
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+      }
+      if (user) {
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+      }
+      if (coverLetters) {
+        localStorage.setItem(STORAGE_KEY_COVER_LETTERS, JSON.stringify(coverLetters));
+      }
+
+      setLastAutosavedAt(now);
+
+      setTimeout(() => {
+        setIsAutosaving(false);
+      }, 600);
+    } catch (err) {
+      console.error('Autosave error:', err);
+      setIsAutosaving(false);
+    }
+  }, [currentDocument, currentAnalysis, allResumes, history, user, coverLetters]);
+
+  // Periodic autosave: automatically saves current resume state to localStorage every 30 seconds
+  useEffect(() => {
+    const autosaveIntervalId = setInterval(() => {
+      saveResumeData();
+    }, 30000); // 30,000 milliseconds = 30 seconds
+
+    return () => clearInterval(autosaveIntervalId);
+  }, [saveResumeData]);
 
   const addToast = (toast: Omit<ToastMessage, 'id'>) => {
     const id = 'toast_' + Math.random().toString(36).substring(2, 9);
@@ -1117,6 +1181,9 @@ export const ResumeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         updateCoverLetterParagraph,
         updateCoverLetterFullText,
         deleteCoverLetter,
+        lastAutosavedAt,
+        isAutosaving,
+        saveResumeData,
         toasts,
         addToast,
         removeToast,

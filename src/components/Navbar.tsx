@@ -11,6 +11,8 @@ import {
   ArrowRight,
   Check,
   Camera,
+  Cloud,
+  RefreshCw,
 } from 'lucide-react';
 import { useResume } from '../context/ResumeContext';
 
@@ -27,6 +29,9 @@ export const Navbar: React.FC = () => {
     allResumes,
     switchResume,
     currentAnalysis,
+    lastAutosavedAt,
+    isAutosaving,
+    saveResumeData,
   } = useResume();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -226,6 +231,30 @@ export const Navbar: React.FC = () => {
                   <span className="font-bold text-white">
                     {currentAnalysis.skills.length} Detected
                   </span>
+                </button>
+
+                {/* Periodic Autosave Status Indicator */}
+                <button
+                  id="btn-nav-autosave"
+                  onClick={() => saveResumeData()}
+                  title="Autosaves every 30 seconds to localStorage. Click to save now."
+                  className="flex items-center gap-1.5 px-2.5 py-1 bg-[#171717]/80 hover:bg-[#262626] border border-[#262626] rounded-sm text-[11px] text-neutral-400 hover:text-neutral-200 transition-all cursor-pointer group"
+                >
+                  {isAutosaving ? (
+                    <>
+                      <RefreshCw className="w-3 h-3 text-sky-400 animate-spin" />
+                      <span className="text-sky-400 font-medium">Autosaving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-neutral-400 group-hover:text-neutral-200 font-mono text-[10px]">
+                        {lastAutosavedAt
+                          ? `Saved ${lastAutosavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+                          : 'Autosave active'}
+                      </span>
+                    </>
+                  )}
                 </button>
               </div>
 
