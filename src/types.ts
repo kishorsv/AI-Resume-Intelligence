@@ -501,6 +501,13 @@ export type PrintFontFamily = 'sans' | 'serif' | 'mono' | 'traditional';
 export type PrintFontSize = 'compact' | 'standard' | 'balanced' | 'large';
 export type PrintSpacing = 'tight' | 'standard' | 'relaxed';
 
+export interface DocumentMargins {
+  top: number; // inches, e.g. 0.20 to 1.50
+  bottom: number;
+  left: number;
+  right: number;
+}
+
 export interface PrintSectionVisibility {
   summary: boolean;
   skills: boolean;
@@ -518,9 +525,11 @@ export interface PrintLayoutConfig {
   fontFamily: PrintFontFamily;
   fontSize: PrintFontSize;
   spacing: PrintSpacing;
+  margins?: DocumentMargins;
   accentColor: string;
   visibility: PrintSectionVisibility;
   zoomLevel: number;
   includeWatermark: boolean;
 }
+
 

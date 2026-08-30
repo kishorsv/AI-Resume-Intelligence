@@ -13,6 +13,16 @@ import {
   Type,
   Palette,
   Sliders,
+  SlidersHorizontal,
+  Lock,
+  Unlock,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  Square,
+  Maximize2,
+  Minimize2,
   ZoomIn,
   ZoomOut,
   RotateCcw,
@@ -32,6 +42,7 @@ import {
   PrintFontSize,
   PrintSpacing,
   PrintSectionVisibility,
+  DocumentMargins,
 } from '../../types';
 
 // Curated professional accent palettes
@@ -57,9 +68,28 @@ export interface QuickTemplatePreset {
   accentColor: string;
   fontSize: PrintFontSize;
   spacing: PrintSpacing;
+  margins?: DocumentMargins;
   paperSize: PrintPaperSize;
   visibilityOverrides?: Partial<PrintSectionVisibility>;
 }
+
+export interface MarginPresetOption {
+  id: string;
+  name: string;
+  badge: string;
+  inches: number;
+  mm: number;
+  description: string;
+}
+
+export const MARGIN_PRESET_OPTIONS: MarginPresetOption[] = [
+  { id: 'ultra-tight', name: 'Ultra Compact', badge: '1-Page Max', inches: 0.25, mm: 6.4, description: 'Aggressive compression to fit long multi-job resumes onto 1 page' },
+  { id: 'tight', name: 'Tight Margins', badge: 'Tech Dev', inches: 0.35, mm: 8.9, description: 'Dense layout maximizing vertical bullet room for tech roles' },
+  { id: 'standard', name: 'Standard ATS', badge: 'Recommended', inches: 0.50, mm: 12.7, description: 'Balanced industry standard compatible with all ATS parsers' },
+  { id: 'balanced', name: 'Balanced', badge: 'Clean Space', inches: 0.65, mm: 16.5, description: 'Refined breathing room with generous visual borders' },
+  { id: 'relaxed', name: 'Relaxed', badge: 'Executive', inches: 0.75, mm: 19.0, description: 'Airy Swiss-style layout designed for executive resumes' },
+  { id: 'wide', name: 'Wide Margin', badge: 'Academic', inches: 1.00, mm: 25.4, description: 'Formal 1-inch traditional publication layout standard' },
+];
 
 // Pre-configured style archetypes requested by users
 export const QUICK_TEMPLATE_PRESETS: QuickTemplatePreset[] = [
@@ -74,6 +104,7 @@ export const QUICK_TEMPLATE_PRESETS: QuickTemplatePreset[] = [
     accentColor: '#0284c7',
     fontSize: 'standard',
     spacing: 'standard',
+    margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 },
     paperSize: 'letter',
     visibilityOverrides: { metricsHighlights: true, summary: true, skills: true },
   },
@@ -88,6 +119,7 @@ export const QUICK_TEMPLATE_PRESETS: QuickTemplatePreset[] = [
     accentColor: '#1e3a8a',
     fontSize: 'standard',
     spacing: 'standard',
+    margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 },
     paperSize: 'letter',
     visibilityOverrides: { summary: true, skills: true, projects: true },
   },
@@ -102,6 +134,7 @@ export const QUICK_TEMPLATE_PRESETS: QuickTemplatePreset[] = [
     accentColor: '#111827',
     fontSize: 'balanced',
     spacing: 'relaxed',
+    margins: { top: 0.75, bottom: 0.75, left: 0.75, right: 0.75 },
     paperSize: 'letter',
     visibilityOverrides: { metricsHighlights: false, headshot: false },
   },
@@ -116,6 +149,7 @@ export const QUICK_TEMPLATE_PRESETS: QuickTemplatePreset[] = [
     accentColor: '#111827',
     fontSize: 'standard',
     spacing: 'standard',
+    margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 },
     paperSize: 'letter',
     visibilityOverrides: { metricsHighlights: true, summary: true },
   },
@@ -130,6 +164,7 @@ export const QUICK_TEMPLATE_PRESETS: QuickTemplatePreset[] = [
     accentColor: '#065f46',
     fontSize: 'compact',
     spacing: 'tight',
+    margins: { top: 0.35, bottom: 0.35, left: 0.35, right: 0.35 },
     paperSize: 'letter',
     visibilityOverrides: { projects: true, skills: true },
   },
@@ -144,6 +179,7 @@ export const QUICK_TEMPLATE_PRESETS: QuickTemplatePreset[] = [
     accentColor: '#831843',
     fontSize: 'standard',
     spacing: 'standard',
+    margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 },
     paperSize: 'letter',
     visibilityOverrides: { summary: true, projects: true },
   },
@@ -191,12 +227,62 @@ export const ExportView: React.FC = () => {
   });
 
   // Settings Drawer / Tabs
-  const [activeSettingsTab, setActiveSettingsTab] = useState<'presets' | 'layout' | 'typography' | 'colors' | 'sections'>('presets');
+  const [activeSettingsTab, setActiveSettingsTab] = useState<'presets' | 'layout' | 'margins' | 'typography' | 'colors' | 'sections'>('presets');
   const [isSettingsCollapsed, setIsSettingsCollapsed] = useState<boolean>(false);
   const [activePresetId, setActivePresetId] = useState<string>('preset-modern');
 
+  // Granular Margin Sliders (in inches)
+  const [margins, setMargins] = useState<DocumentMargins>({
+    top: 0.50,
+    bottom: 0.50,
+    left: 0.50,
+    right: 0.50,
+  });
+  const [isMarginsLocked, setIsMarginsLocked] = useState<boolean>(true);
+  const [hoveredMarginSide, setHoveredMarginSide] = useState<'top' | 'bottom' | 'left' | 'right' | null>(null);
+
   const documentCanvasRef = useRef<HTMLDivElement>(null);
   const parsed = currentAnalysis.parsedContent;
+
+  // Margin Change Handlers
+  const handleMarginChange = (side: keyof DocumentMargins, value: number) => {
+    const clamped = Math.min(1.50, Math.max(0.20, Math.round(value * 100) / 100));
+    if (isMarginsLocked) {
+      setMargins({ top: clamped, bottom: clamped, left: clamped, right: clamped });
+    } else {
+      setMargins((prev) => ({ ...prev, [side]: clamped }));
+    }
+  };
+
+  const handleMarginNudge = (side: keyof DocumentMargins, delta: number) => {
+    if (isMarginsLocked) {
+      const nextVal = Math.min(1.50, Math.max(0.20, Math.round((margins[side] + delta) * 100) / 100));
+      setMargins({ top: nextVal, bottom: nextVal, left: nextVal, right: nextVal });
+    } else {
+      setMargins((prev) => {
+        const nextVal = Math.min(1.50, Math.max(0.20, Math.round((prev[side] + delta) * 100) / 100));
+        return { ...prev, [side]: nextVal };
+      });
+    }
+  };
+
+  const handleApplyMarginPreset = (preset: MarginPresetOption) => {
+    setMargins({
+      top: preset.inches,
+      bottom: preset.inches,
+      left: preset.inches,
+      right: preset.inches,
+    });
+    if (preset.inches <= 0.35) setSpacing('tight');
+    else if (preset.inches >= 0.75) setSpacing('relaxed');
+    else setSpacing('standard');
+
+    addToast({
+      type: 'info',
+      title: `${preset.name} Applied`,
+      description: `Set document margins to ${preset.inches.toFixed(2)} in (${preset.mm} mm).`,
+    });
+  };
 
   // Apply a template preset instantly across all styling axes
   const handleApplyPreset = (preset: QuickTemplatePreset) => {
@@ -207,6 +293,13 @@ export const ExportView: React.FC = () => {
     setFontSize(preset.fontSize);
     setSpacing(preset.spacing);
     setPaperSize(preset.paperSize);
+
+    if (preset.margins) {
+      setMargins(preset.margins);
+    } else {
+      const defaultM = preset.spacing === 'tight' ? 0.35 : preset.spacing === 'relaxed' ? 0.75 : 0.50;
+      setMargins({ top: defaultM, bottom: defaultM, left: defaultM, right: defaultM });
+    }
 
     if (preset.visibilityOverrides) {
       setVisibility((prev) => ({
@@ -234,7 +327,7 @@ export const ExportView: React.FC = () => {
       addToast({
         type: 'success',
         title: 'Print / PDF Dialog Opened',
-        description: 'Generating pixel-perfect PDF with your custom font and accent color.',
+        description: 'Generating pixel-perfect PDF with your custom margins, font, and accent color.',
       });
     }, 150);
   };
@@ -270,11 +363,12 @@ export const ExportView: React.FC = () => {
   const handleAutoFitOnePage = () => {
     setFontSize('compact');
     setSpacing('tight');
+    setMargins({ top: 0.25, bottom: 0.25, left: 0.35, right: 0.35 });
     setPaperSize('letter');
     addToast({
       type: 'success',
       title: 'Auto-Fit 1-Page Applied',
-      description: 'Scaled font size (9.5pt) and tightened margins to guarantee single-page fit.',
+      description: 'Scaled font size (9.5pt) and tightened top/bottom (0.25") and side (0.35") margins.',
     });
   };
 
@@ -287,6 +381,7 @@ export const ExportView: React.FC = () => {
     else setSelectedFont('sans');
     setFontSize('standard');
     setSpacing('standard');
+    setMargins({ top: 0.50, bottom: 0.50, left: 0.50, right: 0.50 });
     addToast({
       type: 'info',
       title: 'Styling Reset',
@@ -506,7 +601,7 @@ export const ExportView: React.FC = () => {
         {!isSettingsCollapsed && (
           <div className="p-5 space-y-6">
             {/* Control Tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1 bg-neutral-900/80 p-1 rounded-xl border border-neutral-800/80">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 bg-neutral-900/80 p-1 rounded-xl border border-neutral-800/80">
               <button
                 id="tab-export-presets"
                 type="button"
@@ -532,7 +627,21 @@ export const ExportView: React.FC = () => {
                 }`}
               >
                 <Layout className="w-3.5 h-3.5 text-sky-400" />
-                <span>Layout Archetype</span>
+                <span>Layout</span>
+              </button>
+
+              <button
+                id="tab-export-margins"
+                type="button"
+                onClick={() => setActiveSettingsTab('margins')}
+                className={`py-2 px-3 text-xs rounded-lg font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  activeSettingsTab === 'margins'
+                    ? 'bg-neutral-800 text-white font-semibold shadow-sm border border-neutral-700/60'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Margins</span>
               </button>
 
               <button
@@ -559,7 +668,7 @@ export const ExportView: React.FC = () => {
                     : 'text-neutral-400 hover:text-white'
                 }`}
               >
-                <Palette className="w-3.5 h-3.5 text-emerald-400" />
+                <Palette className="w-3.5 h-3.5 text-rose-400" />
                 <span>Accent Color</span>
               </button>
 
@@ -753,6 +862,492 @@ export const ExportView: React.FC = () => {
               </div>
             )}
 
+            {/* TAB: Granular Document Margins & Spacing */}
+            {activeSettingsTab === 'margins' && (
+              <div className="space-y-6">
+                {/* Header & Lock State */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-neutral-800">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xs font-heading font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                        <SlidersHorizontal className="w-4 h-4 text-emerald-400" />
+                        <span>Granular Document Margins</span>
+                      </h3>
+                      <span className="text-[10px] font-mono bg-neutral-800 text-emerald-400 border border-neutral-700 px-2 py-0.5 rounded">
+                        Sub-inch Precision (0.20" - 1.50")
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-neutral-400 mt-0.5">
+                      Fine-tune individual Top, Bottom, Left, and Right page margins to optimize vertical content flow and ensure single-page fit.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {/* Lock/Unlock Synchronized Margins */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMarginsLocked(!isMarginsLocked);
+                        addToast({
+                          type: 'info',
+                          title: isMarginsLocked ? 'Independent Margins Unlocked' : 'Uniform Margins Linked',
+                          description: isMarginsLocked
+                            ? 'You can now adjust Top, Bottom, Left, and Right margins separately.'
+                            : 'All 4 margin sliders are now linked to adjust uniformly.',
+                        });
+                      }}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+                        isMarginsLocked
+                          ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-300 shadow-sm'
+                          : 'bg-neutral-900 border-neutral-700 text-neutral-300 hover:text-white hover:border-neutral-600'
+                      }`}
+                      title={isMarginsLocked ? 'Click to unlock independent side margins' : 'Click to lock uniform margins across all sides'}
+                    >
+                      {isMarginsLocked ? (
+                        <>
+                          <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>Linked (All Sides)</span>
+                        </>
+                      ) : (
+                        <>
+                          <Unlock className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Independent (Per-Side)</span>
+                        </>
+                      )}
+                    </button>
+
+                    {/* Quick Reset to 0.50 in */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMargins({ top: 0.50, bottom: 0.50, left: 0.50, right: 0.50 });
+                        setSpacing('standard');
+                        addToast({
+                          type: 'info',
+                          title: 'Margins Reset',
+                          description: 'Reset all document margins to standard 0.50 in (12.7 mm).',
+                        });
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-400 hover:text-white text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer"
+                      title="Reset to 0.50 in standard"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Reset 0.50"</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick Margin Presets Grid */}
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-neutral-400 mb-2">
+                    Quick Margin Archetype Presets:
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                    {MARGIN_PRESET_OPTIONS.map((opt) => {
+                      const isSelected =
+                        margins.top === opt.inches &&
+                        margins.bottom === opt.inches &&
+                        margins.left === opt.inches &&
+                        margins.right === opt.inches;
+
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleApplyMarginPreset(opt)}
+                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                            isSelected
+                              ? 'bg-neutral-900 border-white text-white shadow-md ring-1 ring-white/30'
+                              : 'bg-neutral-950 border-neutral-850 text-neutral-400 hover:border-neutral-700 hover:bg-neutral-900/50 hover:text-neutral-200'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <span className="font-semibold text-xs text-white truncate">{opt.name}</span>
+                              <span className="text-[9px] font-mono px-1 py-0.2 bg-neutral-800 text-neutral-300 rounded border border-neutral-700 shrink-0">
+                                {opt.badge}
+                              </span>
+                            </div>
+                            <div className="font-mono text-[11px] text-emerald-400 font-bold">
+                              {opt.inches.toFixed(2)}" <span className="text-[9px] text-neutral-400 font-normal">({opt.mm}mm)</span>
+                            </div>
+                          </div>
+                          <div className="text-[10px] text-neutral-400 mt-1.5 leading-snug line-clamp-2">
+                            {opt.description}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Main Sliders and Visual Box Model Diagram Layout */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+                  {/* Granular Margin Sliders (8 columns on lg) */}
+                  <div className="lg:col-span-8 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Top Margin Slider */}
+                      <div
+                        onMouseEnter={() => setHoveredMarginSide('top')}
+                        onMouseLeave={() => setHoveredMarginSide(null)}
+                        className={`p-3.5 rounded-xl border transition-all ${
+                          hoveredMarginSide === 'top'
+                            ? 'bg-neutral-900 border-sky-500/60 shadow-lg'
+                            : 'bg-neutral-950 border-neutral-800'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="p-1 rounded bg-sky-950 text-sky-400 border border-sky-800">
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-xs font-semibold text-white">Top Margin</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 font-mono">
+                            <span className="text-xs text-sky-400 font-bold">{margins.top.toFixed(2)} in</span>
+                            <span className="text-[10px] text-neutral-500">({(margins.top * 25.4).toFixed(1)} mm)</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleMarginNudge('top', -0.05)}
+                            disabled={margins.top <= 0.20}
+                            className="w-7 h-7 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold font-mono transition-colors"
+                            title="Decrease 0.05 in"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="range"
+                            min="0.20"
+                            max="1.50"
+                            step="0.05"
+                            value={margins.top}
+                            onChange={(e) => handleMarginChange('top', parseFloat(e.target.value))}
+                            className="flex-1 accent-sky-400 h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleMarginNudge('top', 0.05)}
+                            disabled={margins.top >= 1.50}
+                            className="w-7 h-7 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold font-mono transition-colors"
+                            title="Increase 0.05 in"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="flex justify-between text-[9px] font-mono text-neutral-500 mt-1.5">
+                          <span>Min: 0.20"</span>
+                          <span>Default: 0.50"</span>
+                          <span>Max: 1.50"</span>
+                        </div>
+                      </div>
+
+                      {/* Bottom Margin Slider */}
+                      <div
+                        onMouseEnter={() => setHoveredMarginSide('bottom')}
+                        onMouseLeave={() => setHoveredMarginSide(null)}
+                        className={`p-3.5 rounded-xl border transition-all ${
+                          hoveredMarginSide === 'bottom'
+                            ? 'bg-neutral-900 border-amber-500/60 shadow-lg'
+                            : 'bg-neutral-950 border-neutral-800'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="p-1 rounded bg-amber-950 text-amber-400 border border-amber-800">
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-xs font-semibold text-white">Bottom Margin</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 font-mono">
+                            <span className="text-xs text-amber-400 font-bold">{margins.bottom.toFixed(2)} in</span>
+                            <span className="text-[10px] text-neutral-500">({(margins.bottom * 25.4).toFixed(1)} mm)</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleMarginNudge('bottom', -0.05)}
+                            disabled={margins.bottom <= 0.20}
+                            className="w-7 h-7 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold font-mono transition-colors"
+                            title="Decrease 0.05 in"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="range"
+                            min="0.20"
+                            max="1.50"
+                            step="0.05"
+                            value={margins.bottom}
+                            onChange={(e) => handleMarginChange('bottom', parseFloat(e.target.value))}
+                            className="flex-1 accent-amber-400 h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleMarginNudge('bottom', 0.05)}
+                            disabled={margins.bottom >= 1.50}
+                            className="w-7 h-7 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold font-mono transition-colors"
+                            title="Increase 0.05 in"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="flex justify-between text-[9px] font-mono text-neutral-500 mt-1.5">
+                          <span>Min: 0.20"</span>
+                          <span>Default: 0.50"</span>
+                          <span>Max: 1.50"</span>
+                        </div>
+                      </div>
+
+                      {/* Left Margin Slider */}
+                      <div
+                        onMouseEnter={() => setHoveredMarginSide('left')}
+                        onMouseLeave={() => setHoveredMarginSide(null)}
+                        className={`p-3.5 rounded-xl border transition-all ${
+                          hoveredMarginSide === 'left'
+                            ? 'bg-neutral-900 border-emerald-500/60 shadow-lg'
+                            : 'bg-neutral-950 border-neutral-800'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="p-1 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
+                              <ArrowLeft className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-xs font-semibold text-white">Left Margin</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 font-mono">
+                            <span className="text-xs text-emerald-400 font-bold">{margins.left.toFixed(2)} in</span>
+                            <span className="text-[10px] text-neutral-500">({(margins.left * 25.4).toFixed(1)} mm)</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleMarginNudge('left', -0.05)}
+                            disabled={margins.left <= 0.20}
+                            className="w-7 h-7 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold font-mono transition-colors"
+                            title="Decrease 0.05 in"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="range"
+                            min="0.20"
+                            max="1.50"
+                            step="0.05"
+                            value={margins.left}
+                            onChange={(e) => handleMarginChange('left', parseFloat(e.target.value))}
+                            className="flex-1 accent-emerald-400 h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleMarginNudge('left', 0.05)}
+                            disabled={margins.left >= 1.50}
+                            className="w-7 h-7 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold font-mono transition-colors"
+                            title="Increase 0.05 in"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="flex justify-between text-[9px] font-mono text-neutral-500 mt-1.5">
+                          <span>Min: 0.20"</span>
+                          <span>Default: 0.50"</span>
+                          <span>Max: 1.50"</span>
+                        </div>
+                      </div>
+
+                      {/* Right Margin Slider */}
+                      <div
+                        onMouseEnter={() => setHoveredMarginSide('right')}
+                        onMouseLeave={() => setHoveredMarginSide(null)}
+                        className={`p-3.5 rounded-xl border transition-all ${
+                          hoveredMarginSide === 'right'
+                            ? 'bg-neutral-900 border-purple-500/60 shadow-lg'
+                            : 'bg-neutral-950 border-neutral-800'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="p-1 rounded bg-purple-950 text-purple-400 border border-purple-800">
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-xs font-semibold text-white">Right Margin</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 font-mono">
+                            <span className="text-xs text-purple-400 font-bold">{margins.right.toFixed(2)} in</span>
+                            <span className="text-[10px] text-neutral-500">({(margins.right * 25.4).toFixed(1)} mm)</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleMarginNudge('right', -0.05)}
+                            disabled={margins.right <= 0.20}
+                            className="w-7 h-7 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold font-mono transition-colors"
+                            title="Decrease 0.05 in"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="range"
+                            min="0.20"
+                            max="1.50"
+                            step="0.05"
+                            value={margins.right}
+                            onChange={(e) => handleMarginChange('right', parseFloat(e.target.value))}
+                            className="flex-1 accent-purple-400 h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleMarginNudge('right', 0.05)}
+                            disabled={margins.right >= 1.50}
+                            className="w-7 h-7 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold font-mono transition-colors"
+                            title="Increase 0.05 in"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="flex justify-between text-[9px] font-mono text-neutral-500 mt-1.5">
+                          <span>Min: 0.20"</span>
+                          <span>Default: 0.50"</span>
+                          <span>Max: 1.50"</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Vertical Section Gap Density Control */}
+                    <div className="p-3.5 bg-neutral-950 border border-neutral-850 rounded-xl flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-semibold text-white flex items-center gap-1.5">
+                          <span>Internal Section Spacing Flow:</span>
+                          <span className="text-[10px] font-mono text-sky-400 capitalize">{spacing}</span>
+                        </div>
+                        <p className="text-[10px] text-neutral-400 mt-0.5">
+                          Controls vertical rhythm between body sections (Experience, Education, Skills) alongside outer page margins.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {[
+                          { id: 'tight', label: 'Tight Gap (12px)' },
+                          { id: 'standard', label: 'Standard Gap (16px)' },
+                          { id: 'relaxed', label: 'Relaxed Gap (24px)' },
+                        ].map((sp) => (
+                          <button
+                            key={sp.id}
+                            type="button"
+                            onClick={() => setSpacing(sp.id as PrintSpacing)}
+                            className={`px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer ${
+                              spacing === sp.id
+                                ? 'bg-neutral-800 text-white font-semibold border-neutral-600 shadow-sm'
+                                : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                            }`}
+                          >
+                            {sp.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Interactive Box Model Preview Diagram (4 columns on lg) */}
+                  <div className="lg:col-span-4 flex flex-col items-center justify-center p-4 bg-neutral-950 border border-neutral-800 rounded-xl relative">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 mb-3 flex items-center gap-1.5">
+                      <Square className="w-3 h-3 text-emerald-400" />
+                      <span>Interactive Margin Diagram</span>
+                    </div>
+
+                    {/* The Paper Simulation Box */}
+                    <div className="w-48 h-64 bg-neutral-900 border-2 border-neutral-700 rounded-lg p-1.5 flex flex-col justify-between relative shadow-inner">
+                      {/* Top Margin Indicator */}
+                      <div
+                        className={`w-full text-center text-[10px] font-mono font-bold py-0.5 rounded transition-all flex items-center justify-center ${
+                          hoveredMarginSide === 'top'
+                            ? 'bg-sky-500 text-black shadow'
+                            : 'bg-sky-950/80 text-sky-300 border border-sky-800/60'
+                        }`}
+                        style={{ height: `${Math.max(16, margins.top * 26)}px` }}
+                      >
+                        <span className="leading-none">Top: {margins.top.toFixed(2)}"</span>
+                      </div>
+
+                      {/* Middle Band (Left Margin, Content Box, Right Margin) */}
+                      <div className="flex items-center justify-between w-full flex-1 my-1 gap-1">
+                        {/* Left Margin Indicator */}
+                        <div
+                          className={`h-full text-center text-[9px] font-mono font-bold rounded flex items-center justify-center transition-all shrink-0 ${
+                            hoveredMarginSide === 'left'
+                              ? 'bg-emerald-500 text-black shadow'
+                              : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800/60'
+                          }`}
+                          style={{ width: `${Math.max(22, margins.left * 34)}px` }}
+                        >
+                          <span>{margins.left.toFixed(2)}"</span>
+                        </div>
+
+                        {/* Inner Content Area Simulation */}
+                        <div className="flex-1 h-full bg-white/90 rounded border border-neutral-300 p-1.5 flex flex-col justify-between shadow-sm overflow-hidden">
+                          <div className="w-12 h-1.5 bg-neutral-800 rounded mb-0.5"></div>
+                          <div className="space-y-0.5">
+                            <div className="w-full h-1 bg-neutral-300 rounded"></div>
+                            <div className="w-4/5 h-1 bg-neutral-300 rounded"></div>
+                            <div className="w-full h-1 bg-neutral-300 rounded"></div>
+                          </div>
+                          <div className="space-y-0.5">
+                            <div className="w-8 h-1 bg-neutral-600 rounded"></div>
+                            <div className="w-full h-1 bg-neutral-300 rounded"></div>
+                            <div className="w-3/4 h-1 bg-neutral-300 rounded"></div>
+                          </div>
+                          <div className="text-[7px] text-neutral-600 font-mono text-center leading-none">
+                            PRINT BODY
+                          </div>
+                        </div>
+
+                        {/* Right Margin Indicator */}
+                        <div
+                          className={`h-full text-center text-[9px] font-mono font-bold rounded flex items-center justify-center transition-all shrink-0 ${
+                            hoveredMarginSide === 'right'
+                              ? 'bg-purple-500 text-black shadow'
+                              : 'bg-purple-950/80 text-purple-300 border border-purple-800/60'
+                          }`}
+                          style={{ width: `${Math.max(22, margins.right * 34)}px` }}
+                        >
+                          <span>{margins.right.toFixed(2)}"</span>
+                        </div>
+                      </div>
+
+                      {/* Bottom Margin Indicator */}
+                      <div
+                        className={`w-full text-center text-[10px] font-mono font-bold py-0.5 rounded transition-all flex items-center justify-center ${
+                          hoveredMarginSide === 'bottom'
+                            ? 'bg-amber-500 text-black shadow'
+                            : 'bg-amber-950/80 text-amber-300 border border-amber-800/60'
+                        }`}
+                        style={{ height: `${Math.max(16, margins.bottom * 26)}px` }}
+                      >
+                        <span className="leading-none">Bottom: {margins.bottom.toFixed(2)}"</span>
+                      </div>
+                    </div>
+
+                    <div className="text-[10px] text-neutral-400 font-mono mt-3 text-center">
+                      Paper: <strong className="text-white uppercase">{paperSize}</strong> • Dimensions:{' '}
+                      <strong className="text-white">
+                        {paperSize === 'letter' ? '8.5 × 11 in' : '210 × 297 mm'}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* TAB 2: Typography & Sizing */}
             {activeSettingsTab === 'typography' && (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -825,19 +1420,31 @@ export const ExportView: React.FC = () => {
 
                 {/* Margins & Spacing Density */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-heading font-bold uppercase tracking-wider text-white">
-                    3. Margin & Section Density
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-heading font-bold uppercase tracking-wider text-white">
+                      3. Quick Margins & Density
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSettingsTab('margins')}
+                      className="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Granular Sliders →</span>
+                    </button>
+                  </div>
                   <div className="space-y-2">
                     {[
-                      { id: 'tight', label: 'Tight Margins (0.35 in)', desc: 'Maximized vertical space for dense profiles' },
-                      { id: 'standard', label: 'Standard Margins (0.50 in)', desc: 'Balanced whitespace with clean margins' },
-                      { id: 'relaxed', label: 'Relaxed Margins (0.75 in)', desc: 'Airy Swiss-style layout for executive resumes' },
+                      { id: 'tight', inches: 0.35, label: 'Tight Margins (0.35 in)', desc: 'Maximized vertical space for dense profiles' },
+                      { id: 'standard', inches: 0.50, label: 'Standard Margins (0.50 in)', desc: 'Balanced whitespace with clean margins' },
+                      { id: 'relaxed', inches: 0.75, label: 'Relaxed Margins (0.75 in)', desc: 'Airy Swiss-style layout for executive resumes' },
                     ].map((m) => (
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => setSpacing(m.id as PrintSpacing)}
+                        onClick={() => {
+                          setSpacing(m.id as PrintSpacing);
+                          setMargins({ top: m.inches, bottom: m.inches, left: m.inches, right: m.inches });
+                        }}
                         className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
                           spacing === m.id
                             ? 'bg-neutral-900 border-white text-white ring-1 ring-white/30'
@@ -1080,13 +1687,17 @@ export const ExportView: React.FC = () => {
             style={{
               width: paperSize === 'letter' ? '8.5in' : '210mm',
               minHeight: paperSize === 'letter' ? '11in' : '297mm',
+              paddingTop: `${margins.top}in`,
+              paddingBottom: `${margins.bottom}in`,
+              paddingLeft: `${margins.left}in`,
+              paddingRight: `${margins.right}in`,
               borderColor: '#e5e7eb',
             }}
-            className={`bg-white text-black shadow-2xl rounded-sm border ${getPaddingClass(
+            className={`bg-white text-black shadow-2xl rounded-sm border ${getFontFamilyClass(
+              selectedFont
+            )} ${fontStyles.body} ${getSpacingClass(
               spacing
-            )} ${getFontFamilyClass(selectedFont)} ${fontStyles.body} ${getSpacingClass(
-              spacing
-            )} print:p-0 print:border-none print:shadow-none print:w-full`}
+            )} print:border-none print:shadow-none print:w-full`}
           >
             {/* ARCHETYPE: Modern Executive Slate */}
             {resumeTemplate === 'modern-executive' && (
