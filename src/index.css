@@ -84,21 +84,26 @@
     break-inside: avoid;
   }
 
-  /* When printing from print preview modal */
-  body.printing-resume * {
+  /* When printing from print preview modal or export view */
+  body.printing-resume *,
+  body.printing-export * {
     visibility: hidden;
   }
 
   body.printing-resume #resume-print-canvas,
-  body.printing-resume #resume-print-canvas * {
+  body.printing-resume #resume-print-canvas *,
+  body.printing-export #resume-export-document,
+  body.printing-export #resume-export-document * {
     visibility: visible;
   }
 
-  body.printing-resume #resume-print-canvas {
+  body.printing-resume #resume-print-canvas,
+  body.printing-export #resume-export-document {
     position: absolute;
     left: 0;
     top: 0;
     width: 100% !important;
+    max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
