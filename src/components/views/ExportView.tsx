@@ -46,6 +46,109 @@ const PRESET_ACCENTS = [
   { id: '#92400e', name: 'Warm Bronze', bgClass: 'bg-amber-900', borderClass: 'border-amber-700' },
 ];
 
+export interface QuickTemplatePreset {
+  id: string;
+  name: string;
+  category: 'Modern' | 'Professional' | 'Minimal' | 'Executive' | 'Technical' | 'Creative';
+  badge: string;
+  description: string;
+  templateId: ResumeTemplateId;
+  font: PrintFontFamily;
+  accentColor: string;
+  fontSize: PrintFontSize;
+  spacing: PrintSpacing;
+  paperSize: PrintPaperSize;
+  visibilityOverrides?: Partial<PrintSectionVisibility>;
+}
+
+// Pre-configured style archetypes requested by users
+export const QUICK_TEMPLATE_PRESETS: QuickTemplatePreset[] = [
+  {
+    id: 'preset-modern',
+    name: 'Modern Slate',
+    category: 'Modern',
+    badge: 'Popular',
+    description: 'High-contrast sans-serif layout with sleek tech-azure highlights and metrics emphasis.',
+    templateId: 'modern-executive',
+    font: 'sans',
+    accentColor: '#0284c7',
+    fontSize: 'standard',
+    spacing: 'standard',
+    paperSize: 'letter',
+    visibilityOverrides: { metricsHighlights: true, summary: true, skills: true },
+  },
+  {
+    id: 'preset-professional',
+    name: 'Professional Navy',
+    category: 'Professional',
+    badge: 'Enterprise',
+    description: 'Authoritative deep navy palette with traditional serif typography suited for corporate & executive roles.',
+    templateId: 'editorial-serif',
+    font: 'serif',
+    accentColor: '#1e3a8a',
+    fontSize: 'standard',
+    spacing: 'standard',
+    paperSize: 'letter',
+    visibilityOverrides: { summary: true, skills: true, projects: true },
+  },
+  {
+    id: 'preset-minimal',
+    name: 'Minimal Nordic',
+    category: 'Minimal',
+    badge: 'Clean',
+    description: 'Ultra-clean Swiss aesthetic, monochromatic executive onyx tone, generous breathing space.',
+    templateId: 'minimal-nordic',
+    font: 'sans',
+    accentColor: '#111827',
+    fontSize: 'balanced',
+    spacing: 'relaxed',
+    paperSize: 'letter',
+    visibilityOverrides: { metricsHighlights: false, headshot: false },
+  },
+  {
+    id: 'preset-executive',
+    name: 'Executive Onyx',
+    category: 'Executive',
+    badge: 'C-Suite',
+    description: 'Deep onyx banner, structured impact summaries, and balanced classic formal typography.',
+    templateId: 'modern-executive',
+    font: 'traditional',
+    accentColor: '#111827',
+    fontSize: 'standard',
+    spacing: 'standard',
+    paperSize: 'letter',
+    visibilityOverrides: { metricsHighlights: true, summary: true },
+  },
+  {
+    id: 'preset-technical',
+    name: 'Technical Monospace',
+    category: 'Technical',
+    badge: 'Dev Focus',
+    description: 'Developer-first monospace font with emerald terminal accents and bracketed skill matrices.',
+    templateId: 'technical-mono',
+    font: 'mono',
+    accentColor: '#065f46',
+    fontSize: 'compact',
+    spacing: 'tight',
+    paperSize: 'letter',
+    visibilityOverrides: { projects: true, skills: true },
+  },
+  {
+    id: 'preset-creative',
+    name: 'Creative Burgundy',
+    category: 'Creative',
+    badge: 'Design',
+    description: 'Sophisticated deep burgundy palette with editorial serif hierarchy and dual-column balance.',
+    templateId: 'compact-grid',
+    font: 'serif',
+    accentColor: '#831843',
+    fontSize: 'standard',
+    spacing: 'standard',
+    paperSize: 'letter',
+    visibilityOverrides: { summary: true, projects: true },
+  },
+];
+
 const FONT_PRESETS: { id: PrintFontFamily; name: string; preview: string; description: string }[] = [
   { id: 'sans', name: 'Modern Sans', preview: 'Inter / Plus Jakarta', description: 'Clean, contemporary, highly readable on screens and prints' },
   { id: 'serif', name: 'Editorial Serif', preview: 'Merriweather / Georgia', description: 'Distinguished, classic and authoritative academic styling' },
@@ -88,11 +191,36 @@ export const ExportView: React.FC = () => {
   });
 
   // Settings Drawer / Tabs
-  const [activeSettingsTab, setActiveSettingsTab] = useState<'layout' | 'typography' | 'colors' | 'sections'>('layout');
+  const [activeSettingsTab, setActiveSettingsTab] = useState<'presets' | 'layout' | 'typography' | 'colors' | 'sections'>('presets');
   const [isSettingsCollapsed, setIsSettingsCollapsed] = useState<boolean>(false);
+  const [activePresetId, setActivePresetId] = useState<string>('preset-modern');
 
   const documentCanvasRef = useRef<HTMLDivElement>(null);
   const parsed = currentAnalysis.parsedContent;
+
+  // Apply a template preset instantly across all styling axes
+  const handleApplyPreset = (preset: QuickTemplatePreset) => {
+    setActivePresetId(preset.id);
+    setResumeTemplate(preset.templateId);
+    setSelectedFont(preset.font);
+    setAccentColor(preset.accentColor);
+    setFontSize(preset.fontSize);
+    setSpacing(preset.spacing);
+    setPaperSize(preset.paperSize);
+
+    if (preset.visibilityOverrides) {
+      setVisibility((prev) => ({
+        ...prev,
+        ...preset.visibilityOverrides,
+      }));
+    }
+
+    addToast({
+      type: 'success',
+      title: `${preset.name} Preset Applied`,
+      description: `Updated font to ${preset.font}, accent color to ${preset.accentColor}, and layout to ${preset.templateId}.`,
+    });
+  };
 
   // Direct High-Fidelity Print Handler
   const handleDirectPrintPDF = () => {
@@ -325,6 +453,24 @@ export const ExportView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Quick Template Presets Pill Dropdown/Buttons */}
+            <div className="hidden lg:flex items-center gap-1.5 mr-2">
+              <span className="text-[10px] text-neutral-400 font-mono">Quick Presets:</span>
+              {QUICK_TEMPLATE_PRESETS.slice(0, 3).map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => handleApplyPreset(p)}
+                  className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all border cursor-pointer ${
+                    activePresetId === p.id
+                      ? 'bg-white text-black font-bold border-white'
+                      : 'bg-neutral-900 text-neutral-300 border-neutral-700 hover:text-white hover:border-neutral-500'
+                  }`}
+                >
+                  {p.category}
+                </button>
+              ))}
+            </div>
+
             {/* Quick Auto-Fit 1 Page Preset */}
             <button
               onClick={handleAutoFitOnePage}
@@ -360,8 +506,23 @@ export const ExportView: React.FC = () => {
         {!isSettingsCollapsed && (
           <div className="p-5 space-y-6">
             {/* Control Tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-neutral-900/80 p-1 rounded-xl border border-neutral-800/80">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1 bg-neutral-900/80 p-1 rounded-xl border border-neutral-800/80">
               <button
+                id="tab-export-presets"
+                type="button"
+                onClick={() => setActiveSettingsTab('presets')}
+                className={`py-2 px-3 text-xs rounded-lg font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  activeSettingsTab === 'presets'
+                    ? 'bg-neutral-800 text-white font-semibold shadow-sm border border-neutral-700/60'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>Template Presets</span>
+              </button>
+
+              <button
+                id="tab-export-layout"
                 type="button"
                 onClick={() => setActiveSettingsTab('layout')}
                 className={`py-2 px-3 text-xs rounded-lg font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -375,6 +536,7 @@ export const ExportView: React.FC = () => {
               </button>
 
               <button
+                id="tab-export-typography"
                 type="button"
                 onClick={() => setActiveSettingsTab('typography')}
                 className={`py-2 px-3 text-xs rounded-lg font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -388,6 +550,7 @@ export const ExportView: React.FC = () => {
               </button>
 
               <button
+                id="tab-export-colors"
                 type="button"
                 onClick={() => setActiveSettingsTab('colors')}
                 className={`py-2 px-3 text-xs rounded-lg font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -401,6 +564,7 @@ export const ExportView: React.FC = () => {
               </button>
 
               <button
+                id="tab-export-sections"
                 type="button"
                 onClick={() => setActiveSettingsTab('sections')}
                 className={`py-2 px-3 text-xs rounded-lg font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -409,10 +573,104 @@ export const ExportView: React.FC = () => {
                     : 'text-neutral-400 hover:text-white'
                 }`}
               >
-                <Layers className="w-3.5 h-3.5 text-amber-400" />
+                <Layers className="w-3.5 h-3.5 text-blue-400" />
                 <span>Section Toggles</span>
               </button>
             </div>
+
+            {/* TAB 0: Quick Template Presets (Modern, Professional, Minimal, etc.) */}
+            {activeSettingsTab === 'presets' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xs font-heading font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                      <span>Curated Template Presets</span>
+                      <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-mono">
+                        Instant 1-Click Styling
+                      </span>
+                    </h3>
+                    <p className="text-[11px] text-neutral-400 mt-0.5">
+                      Select a complete design system with matching typography, accent colors, and layout densities.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {QUICK_TEMPLATE_PRESETS.map((preset) => {
+                    const isActive =
+                      activePresetId === preset.id ||
+                      (resumeTemplate === preset.templateId &&
+                        selectedFont === preset.font &&
+                        accentColor.toLowerCase() === preset.accentColor.toLowerCase());
+
+                    return (
+                      <button
+                        key={preset.id}
+                        id={`btn-preset-${preset.id}`}
+                        type="button"
+                        onClick={() => handleApplyPreset(preset)}
+                        className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between group relative overflow-hidden ${
+                          isActive
+                            ? 'bg-neutral-900 border-white text-white shadow-xl ring-1 ring-white/40'
+                            : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:bg-neutral-900/60 hover:text-neutral-200'
+                        }`}
+                      >
+                        {/* Top Accent Stripe */}
+                        <div
+                          className="absolute top-0 left-0 right-0 h-1 transition-all"
+                          style={{ backgroundColor: preset.accentColor }}
+                        />
+
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white/20 shadow-sm shrink-0"
+                                style={{ backgroundColor: preset.accentColor }}
+                              />
+                              <span className="font-bold text-sm text-white group-hover:text-amber-300 transition-colors">
+                                {preset.name}
+                              </span>
+                            </div>
+                            <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700">
+                              {preset.badge}
+                            </span>
+                          </div>
+
+                          <p className="text-[11px] text-neutral-400 leading-relaxed mb-3">
+                            {preset.description}
+                          </p>
+                        </div>
+
+                        {/* Preset Metadata Tags */}
+                        <div className="pt-2.5 border-t border-neutral-800/80 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+                          <div className="flex items-center gap-1.5 text-neutral-300">
+                            <Type className="w-3 h-3 text-purple-400" />
+                            <span className="capitalize">{preset.font}</span>
+                            <span>•</span>
+                            <Palette className="w-3 h-3 text-emerald-400" />
+                            <span className="uppercase">{preset.accentColor}</span>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            {isActive ? (
+                              <span className="flex items-center gap-1 text-emerald-400 font-bold">
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Applied</span>
+                              </span>
+                            ) : (
+                              <span className="text-neutral-400 group-hover:text-white transition-colors">
+                                Apply Preset →
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* TAB 1: Layout Archetype & Format */}
             {activeSettingsTab === 'layout' && (
