@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useResume } from '../../context/ResumeContext';
 import { RESUME_TEMPLATES } from '../../data/resumeTemplates';
+import { SpotlightCard } from '../SpotlightCard';
 
 export const OverviewView: React.FC = () => {
   const {
@@ -134,9 +135,11 @@ export const OverviewView: React.FC = () => {
       {/* 2. FOUR CORE ANALYTICS CARDS */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Resume Score */}
-        <div
+        <SpotlightCard
           onClick={() => setActiveView('score')}
-          className="bg-[#171717] p-5 border border-[#262626] rounded-sm hover:border-neutral-500 transition-all cursor-pointer group"
+          spotlightColor="rgba(255, 255, 255, 0.1)"
+          spotlightSize={320}
+          className="p-5 hover:border-neutral-500 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-2">
             <p className="text-[10px] uppercase tracking-wider text-[#737373] font-bold">Resume Score</p>
@@ -153,12 +156,14 @@ export const OverviewView: React.FC = () => {
             <span className="text-green-500 font-bold uppercase">+17 pts vs V1</span>
             <span>Top 8% candidate</span>
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* ATS Score */}
-        <div
+        <SpotlightCard
           onClick={() => setActiveView('ats')}
-          className="bg-[#171717] p-5 border border-[#262626] rounded-sm hover:border-neutral-500 transition-all cursor-pointer group"
+          spotlightColor="rgba(16, 185, 129, 0.12)"
+          spotlightSize={320}
+          className="p-5 hover:border-emerald-600 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-2">
             <p className="text-[10px] uppercase tracking-wider text-[#737373] font-bold">ATS Score</p>
@@ -175,12 +180,14 @@ export const OverviewView: React.FC = () => {
             <span>{currentAnalysis.atsAnalysis.passingChecks}/{currentAnalysis.atsAnalysis.totalChecks} checks pass</span>
             <span className="text-green-500">Zero Parsing Traps</span>
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Job Match */}
-        <div
+        <SpotlightCard
           onClick={() => setActiveView('job-match')}
-          className="bg-[#171717] p-5 border border-[#262626] rounded-sm hover:border-neutral-500 transition-all cursor-pointer group"
+          spotlightColor="rgba(245, 158, 11, 0.12)"
+          spotlightSize={320}
+          className="p-5 hover:border-amber-500 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-2">
             <p className="text-[10px] uppercase tracking-wider text-[#737373] font-bold">Job Match</p>
@@ -197,12 +204,14 @@ export const OverviewView: React.FC = () => {
             <span>{currentAnalysis.jobMatch?.matchingKeywords.length || 10} matched</span>
             <span className="text-amber-500 font-bold uppercase">4 keywords gap</span>
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Skills Detected */}
-        <div
+        <SpotlightCard
           onClick={() => setActiveView('skills')}
-          className="bg-[#171717] p-5 border border-[#262626] rounded-sm hover:border-neutral-500 transition-all cursor-pointer group"
+          spotlightColor="rgba(56, 189, 248, 0.12)"
+          spotlightSize={320}
+          className="p-5 hover:border-sky-500 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-2">
             <p className="text-[10px] uppercase tracking-wider text-[#737373] font-bold">Skills Detected</p>
@@ -219,7 +228,7 @@ export const OverviewView: React.FC = () => {
             <span>6 Languages, 5 Cloud</span>
             <span className="text-green-500">Verified</span>
           </div>
-        </div>
+        </SpotlightCard>
       </section>
 
       {/* 3. MAIN WORKSPACE: RESUME INTELLIGENCE PREVIEW + CRITICAL IMPROVEMENTS */}

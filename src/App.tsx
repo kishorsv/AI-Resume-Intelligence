@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { ResumeProvider, useResume } from './context/ResumeContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
@@ -80,10 +81,22 @@ const MainContent: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] bg-black text-white">
+    <div className="flex min-h-[calc(100vh-4rem)] bg-black text-white relative">
+      {/* Ambient background glow for dashboard */}
+      <div className="absolute top-0 right-0 w-[500px] h-[300px] bg-emerald-500/5 blur-[120px] pointer-events-none rounded-full" />
       <Sidebar />
-      <main className="flex-1 px-4 sm:px-8 lg:px-12 py-8 max-w-7xl mx-auto overflow-y-auto w-full">
-        {renderView()}
+      <main className="flex-1 px-4 sm:px-8 lg:px-12 py-8 max-w-7xl mx-auto overflow-y-auto w-full relative z-10">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeView}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {renderView()}
+          </motion.div>
+        </AnimatePresence>
       </main>
     </div>
   );
