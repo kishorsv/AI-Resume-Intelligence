@@ -315,10 +315,41 @@ export const ExportView: React.FC = () => {
     });
   };
 
-  // Direct High-Fidelity Print Handler
+  // Direct High-Fidelity Print / Download PDF Handler with configured margins
   const handleDirectPrintPDF = () => {
     setIsPrinting(true);
     document.body.classList.add('printing-export');
+
+    // Create or update a dynamic print style tag so @page and element padding match the user's configured margins
+    let printStyleSheet = document.getElementById('dynamic-export-print-styles') as HTMLStyleElement | null;
+    if (!printStyleSheet) {
+      printStyleSheet = document.createElement('style');
+      printStyleSheet.id = 'dynamic-export-print-styles';
+      document.head.appendChild(printStyleSheet);
+    }
+
+    printStyleSheet.innerHTML = `
+      @media print {
+        @page {
+          size: ${paperSize === 'letter' ? 'letter portrait' : 'A4 portrait'};
+          margin: 0 !important;
+        }
+        body.printing-export #resume-export-document {
+          width: 100% !important;
+          max-width: 100% !important;
+          min-height: 100vh !important;
+          padding-top: ${margins.top}in !important;
+          padding-bottom: ${margins.bottom}in !important;
+          padding-left: ${margins.left}in !important;
+          padding-right: ${margins.right}in !important;
+          box-sizing: border-box !important;
+          background: #ffffff !important;
+          color: #000000 !important;
+          box-shadow: none !important;
+          border: none !important;
+        }
+      }
+    `;
 
     setTimeout(() => {
       window.print();
@@ -326,8 +357,8 @@ export const ExportView: React.FC = () => {
       document.body.classList.remove('printing-export');
       addToast({
         type: 'success',
-        title: 'Print / PDF Dialog Opened',
-        description: 'Generating pixel-perfect PDF with your custom margins, font, and accent color.',
+        title: 'Download PDF / Print Dialog Opened',
+        description: `Exporting PDF with Top: ${margins.top.toFixed(2)}", Bottom: ${margins.bottom.toFixed(2)}", Left: ${margins.left.toFixed(2)}", and Right: ${margins.right.toFixed(2)}" margins applied.`,
       });
     }, 150);
   };
@@ -516,15 +547,28 @@ export const ExportView: React.FC = () => {
             <span className="hidden md:inline">Full Studio Modal</span>
           </button>
 
-          {/* Primary Print / Save PDF Button */}
+          {/* Download PDF Button */}
           <button
-            id="btn-export-print-pdf-primary"
+            id="btn-export-download-pdf"
             onClick={handleDirectPrintPDF}
             disabled={isPrinting}
             className="py-2 px-4 bg-white hover:bg-neutral-200 text-black text-xs font-bold uppercase tracking-wider rounded-lg transition-all flex items-center gap-2 cursor-pointer shadow-lg hover:shadow-white/10 active:scale-95 disabled:opacity-50"
+            title="Download PDF via browser print dialog with configured margins"
           >
-            <Printer className="w-4 h-4" />
-            <span>Print / Save as PDF</span>
+            <Download className="w-4 h-4 text-black" />
+            <span>Download PDF</span>
+          </button>
+
+          {/* Quick Print Button */}
+          <button
+            id="btn-export-print-dialog"
+            onClick={handleDirectPrintPDF}
+            disabled={isPrinting}
+            className="py-2 px-3 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+            title="Print directly to connected printer"
+          >
+            <Printer className="w-3.5 h-3.5 text-neutral-400" />
+            <span className="hidden xl:inline">Print</span>
           </button>
         </div>
       </div>
@@ -933,6 +977,19 @@ export const ExportView: React.FC = () => {
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Reset 0.50"</span>
+                    </button>
+
+                    {/* Download PDF with current margins */}
+                    <button
+                      id="btn-margins-download-pdf"
+                      type="button"
+                      onClick={handleDirectPrintPDF}
+                      disabled={isPrinting}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
+                      title="Export and download PDF with current margin settings"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
                     </button>
                   </div>
                 </div>
@@ -1653,6 +1710,18 @@ export const ExportView: React.FC = () => {
               <RotateCcw className="w-3 h-3" />
             </button>
           </div>
+
+          <button
+            id="btn-stage-download-pdf"
+            type="button"
+            onClick={handleDirectPrintPDF}
+            disabled={isPrinting}
+            className="py-1 px-3 bg-white hover:bg-neutral-200 text-black text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
+            title="Download PDF via browser print dialog"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Download PDF</span>
+          </button>
         </div>
       </div>
 
